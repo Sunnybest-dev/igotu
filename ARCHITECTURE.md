@@ -19,7 +19,8 @@ IGot-U/
 │   └── src/
 │       ├── routes/       voice, recordings, connections, privacy, messaging
 │       ├── services/     S3 storage (signed URLs)
-│       ├── middleware/   JWT auth + ownership assertion
+│       ├── jobs/         Alert sending queue
+│       ├── middleware/   Session auth + rate limits
 │       └── db/           Knex migrations
 └── ARCHITECTURE.md
 ```
@@ -124,7 +125,7 @@ Recording → local encrypted file
 ### Access Control
 
 - `recording_access_grants` table controls per-user access
-- `assertOwnership()` middleware prevents IDOR on all recording endpoints
+- Every recording endpoint checks ownership
 - Access logged to `recording_access_logs`
 - Media served via S3 pre-signed URLs (15-minute expiry) — never public URLs
 
@@ -190,15 +191,30 @@ Each provider implements `MessagingProvider`. `DeliveryResult.status` is set to
 
 ---
 
-## 8. Security
+## 8. Backend security and alerts
 
-- All recording endpoints: `assertOwnership()` — prevents IDOR
-- Recordings served via signed URLs only — never public S3 URLs
-- S3 objects encrypted server-side (AES256)
-- Voice embeddings: EncryptedSharedPreferences on-device, never uploaded
-- JWT auth on all API routes
-- Rate limiting: 60 req/min default, 10 req/min on enrollment and recording endpoints
-- `helmet()` sets security headers
+**Accounts**
+- Sessions are random tokens stored as hashes in `sessions`. Signing out takes effect at once; unused sessions end after 30 days.
+- Changing the password signs out every other device.
+- A safety PIN or the password is needed to cancel or resolve an SOS.
+
+**Requests**
+- All input is validated (`lib/http.ts`, `lib/fields.ts`). Every async route uses `route()`, so an error cannot crash the server.
+- Rate limits count per user after sign-in, and SOS has its own limit. Sign-in and tracking pages count per IP address; this needs the right `TRUST_PROXY_HOPS`.
+- Data that belongs to someone else is answered with 404.
+
+**SOS alerts**
+- `POST /v1/sos` saves the SOS and its alerts in one transaction. It is safe to repeat with the same `sosEventId`.
+- `jobs/outbox.ts` sends the alerts and retries after failures. Statuses are `QUEUED`, `SENT`, `DELIVERED` and `FAILED`, and only report what the provider confirmed.
+- To change SMS provider, implement `services/sms/types.ts` and set `SMS_PROVIDER`.
+- `/t/:token` is the page contacts open. Links expire after 24 hours, can be revoked, and hide the location once the SOS ends.
+- Not built yet: push, email and automatic WhatsApp alerts. They are reported as failed or left out, never as sent.
+
+**Recordings**
+- Files go straight to private storage through links that last 15 minutes. A recording is complete only after the server has checked every piece.
+- Deleting a recording, or reaching the end of its retention period, deletes the files too.
+
+**Tests:** `npm test` in `backend/` starts its own temporary PostgreSQL.
 
 ---
 

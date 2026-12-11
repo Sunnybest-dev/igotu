@@ -1,104 +1,127 @@
 import { Router } from 'express';
-import { requireAuth, AuthRequest, assertOwnership } from '../middleware/auth';
+import { z } from 'zod';
 import db from '../db';
-import { v4 as uuid } from 'uuid';
-import { generateSignedUrl } from '../services/storage';
+import { HttpError, idParam, parse, route, uuid } from '../lib/http';
+import { AuthRequest, requireAuth } from '../middleware/auth';
+import { limits } from '../middleware/rateLimit';
+import { deleteRecording } from '../services/recordings';
+import { ownEvent } from '../services/sos';
+import { getStorage } from '../services/storage';
 
+/*
+ * Upload: 1. POST /            create the record
+ *         2. POST /:id/upload  once per piece; PUT the bytes to the returned uploadUrl
+ *         3. POST /:id/complete  the server checks that every piece really arrived
+ */
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, limits.recordings());
 
-// POST /recordings — create recording metadata record
-router.post('/', async (req: AuthRequest, res) => {
-  const id = uuid();
-  const { sosEventId, mediaType } = req.body;
-  const retentionDays = req.body.retentionDays ?? 7;
-  const retentionExpiry = new Date(Date.now() + retentionDays * 86400_000);
+const MAX_CHUNKS = 2000;
+const MAX_CHUNK_BYTES = 50 * 1024 ** 2;
+const MAX_USER_BYTES = 5 * 1024 ** 3;
 
-  const [recording] = await db('emergency_recordings')
-    .insert({
-      id,
-      sos_event_id: sosEventId,
-      user_id: req.userId,
-      media_type: mediaType,
-      retention_expiry: retentionExpiry
-    })
-    .returning('*');
-
-  res.status(201).json(recording);
+const present = (r: any) => ({
+  recordingId: r.id, sosEventId: r.sos_event_id, userId: r.user_id, mediaType: r.media_type,
+  createdAt: r.created_at, startedAt: r.started_at, endedAt: r.ended_at, durationSeconds: r.duration_seconds,
+  fileSizeBytes: r.file_size_bytes === null ? null : Number(r.file_size_bytes),
+  uploadStatus: r.upload_status, encryptionStatus: r.encryption_status, retentionExpiry: r.retention_expiry,
 });
 
-// POST /recordings/:id/upload — accept a chunk, track progress
-router.post('/:id/upload', async (req: AuthRequest, res) => {
-  const recording = await db('emergency_recordings').where({ id: req.params.id }).first();
-  if (!recording) return res.status(404).json({ error: 'Not found' });
-  assertOwnership(recording.user_id, req.userId!);
+async function ownRecording(req: AuthRequest) {
+  const recording = await db('emergency_recordings').where({ id: idParam(req), user_id: req.userId }).first();
+  if (!recording) throw new HttpError(404, 'Not found');
+  return recording;
+}
 
-  const { chunkIndex, sizeBytes } = req.body;
+router.post('/', route(async (req: AuthRequest, res) => {
+  const body = parse(z.object({
+    sosEventId: uuid,
+    mediaType: z.enum(['VIDEO_AUDIO', 'AUDIO_ONLY', 'VIDEO_ONLY', 'EVIDENCE_BURST']),
+    retentionDays: z.number().int().min(1).max(365).default(7),
+    // True when the phone encrypts the pieces before uploading them.
+    clientEncrypted: z.boolean().default(false),
+  }), req.body);
+  await ownEvent(db, req.userId!, body.sosEventId);
+  const [recording] = await db('emergency_recordings').insert({
+    sos_event_id: body.sosEventId, user_id: req.userId, media_type: body.mediaType,
+    started_at: new Date(), encryption_status: body.clientEncrypted,
+    retention_expiry: new Date(Date.now() + body.retentionDays * 86400_000),
+  }).returning('*');
+  res.status(201).json(present(recording));
+}));
+
+router.post('/:id/upload', route(async (req: AuthRequest, res) => {
+  const { chunkIndex, sizeBytes } = parse(z.object({
+    chunkIndex: z.number().int().min(0).max(MAX_CHUNKS - 1),
+    sizeBytes: z.number().int().min(1).max(MAX_CHUNK_BYTES),
+  }), req.body);
+  const recording = await ownRecording(req);
+  if (recording.upload_status === 'COMPLETE') throw new HttpError(409, 'This recording is already complete');
+
+  const [{ used }] = await db('recording_chunks as c').join('emergency_recordings as r', 'r.id', 'c.recording_id')
+    .where('r.user_id', req.userId).sum('c.size_bytes as used');
+  if (Number(used ?? 0) + sizeBytes > MAX_USER_BYTES) throw new HttpError(413, 'Recording storage is full');
+
+  const key = `recordings/${recording.user_id}/${recording.id}/${chunkIndex}`;
+  const uploadUrl = await getStorage().uploadUrl(key);
   await db('recording_chunks').insert({
-    recording_id: req.params.id,
-    chunk_index: chunkIndex,
-    size_bytes: sizeBytes,
-    upload_status: 'COMPLETE',
-    uploaded_at: db.fn.now()
-  }).onConflict(['recording_id', 'chunk_index']).merge({ upload_status: 'COMPLETE', uploaded_at: db.fn.now() });
+    recording_id: recording.id, chunk_index: chunkIndex, size_bytes: sizeBytes, storage_key: key, upload_status: 'PENDING',
+  }).onConflict(['recording_id', 'chunk_index']).merge({ size_bytes: sizeBytes, storage_key: key, upload_status: 'PENDING' });
+  await db('emergency_recordings').where({ id: recording.id }).update({ upload_status: 'UPLOADING' });
+  res.json({ chunkIndex, status: 'PENDING', uploadUrl });
+}));
 
-  res.json({ chunkIndex, status: 'COMPLETE' });
-});
+router.post('/:id/complete', route(async (req: AuthRequest, res) => {
+  const recording = await ownRecording(req);
+  if (recording.upload_status === 'COMPLETE') return res.json(present(recording));
+  const chunks = await db('recording_chunks').where({ recording_id: recording.id }).orderBy('chunk_index');
+  if (chunks.length === 0) throw new HttpError(409, 'Nothing has been uploaded');
 
-// POST /recordings/:id/complete — mark recording finished
-router.post('/:id/complete', async (req: AuthRequest, res) => {
-  const recording = await db('emergency_recordings').where({ id: req.params.id }).first();
-  if (!recording) return res.status(404).json({ error: 'Not found' });
-  assertOwnership(recording.user_id, req.userId!);
+  const storage = getStorage();
+  const missing = new Set<number>();
+  for (let i = 0; i < chunks.length; i += 20) {
+    await Promise.all(chunks.slice(i, i + 20).map(async c => {
+      const arrived = c.upload_status === 'COMPLETE' || await storage.size(c.storage_key) === Number(c.size_bytes);
+      if (!arrived) missing.add(c.chunk_index);
+      else await db('recording_chunks').where({ id: c.id }).update({ upload_status: 'COMPLETE', uploaded_at: new Date() });
+    }));
+  }
+  const have = new Set(chunks.map(c => c.chunk_index));
+  for (let i = 0; i <= chunks[chunks.length - 1].chunk_index; i++) if (!have.has(i)) missing.add(i);
+  if (missing.size > 0) {
+    return res.status(409).json({ error: 'Some pieces are missing', missingChunks: [...missing].sort((a, b) => a - b) });
+  }
 
-  const [updated] = await db('emergency_recordings')
-    .where({ id: req.params.id })
-    .update({
-      ended_at: db.fn.now(),
-      upload_status: 'COMPLETE',
-      encryption_status: true
-    })
-    .returning('*');
+  const [updated] = await db('emergency_recordings').where({ id: recording.id }).update({
+    ended_at: new Date(), upload_status: 'COMPLETE',
+    file_size_bytes: chunks.reduce((sum, c) => sum + Number(c.size_bytes), 0),
+    storage_location: `recordings/${recording.user_id}/${recording.id}/`,
+  }).returning('*');
+  res.json(present(updated));
+}));
 
-  res.json(updated);
-});
+/** For the owner, or someone the owner has given access that is still valid. */
+router.get('/:id', route(async (req: AuthRequest, res) => {
+  const id = idParam(req);
+  const recording = await db('emergency_recordings').where({ id }).first();
+  const allowed = recording && (recording.user_id === req.userId || await db('recording_access_grants')
+    .where({ recording_id: id, granted_to_user_id: req.userId, revoked: false })
+    .where('expires_at', '>', new Date()).first());
+  if (!allowed) throw new HttpError(404, 'Not found');
 
-// GET /recordings/:id — returns metadata + signed URL for authorized users
-router.get('/:id', async (req: AuthRequest, res) => {
-  const recording = await db('emergency_recordings').where({ id: req.params.id }).first();
-  if (!recording) return res.status(404).json({ error: 'Not found' });
-
-  const isOwner = recording.user_id === req.userId;
-  const hasGrant = await db('recording_access_grants')
-    .where({ recording_id: req.params.id, granted_to_user_id: req.userId, revoked: false })
-    .where('expires_at', '>', new Date())
-    .first();
-
-  if (!isOwner && !hasGrant) return res.status(403).json({ error: 'Forbidden' });
-
-  // Log access
-  await db('recording_access_logs').insert({
-    recording_id: req.params.id,
-    accessed_by_user_id: req.userId,
-    access_method: 'api'
+  await db('recording_access_logs').insert({ recording_id: id, accessed_by_user_id: req.userId, access_method: 'api' });
+  const chunks = await db('recording_chunks').where({ recording_id: id, upload_status: 'COMPLETE' }).orderBy('chunk_index');
+  res.json({
+    ...present(recording),
+    chunks: chunks.length === 0 ? [] : await Promise.all(chunks.map(async c => ({
+      chunkIndex: c.chunk_index, sizeBytes: Number(c.size_bytes), url: await getStorage().downloadUrl(c.storage_key),
+    }))),
   });
+}));
 
-  const signedUrl = recording.storage_location
-    ? await generateSignedUrl(recording.storage_location)
-    : null;
-
-  res.json({ ...recording, signedUrl });
-});
-
-// DELETE /recordings/:id
-router.delete('/:id', async (req: AuthRequest, res) => {
-  const recording = await db('emergency_recordings').where({ id: req.params.id }).first();
-  if (!recording) return res.status(404).json({ error: 'Not found' });
-  assertOwnership(recording.user_id, req.userId!);
-
-  await db('emergency_recordings').where({ id: req.params.id }).delete();
-  // TODO: delete from S3
+router.delete('/:id', route(async (req: AuthRequest, res) => {
+  await deleteRecording((await ownRecording(req)).id);
   res.status(204).send();
-});
+}));
 
 export default router;

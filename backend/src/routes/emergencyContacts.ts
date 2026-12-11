@@ -1,80 +1,80 @@
 import { Router } from 'express';
-import { requireAuth, AuthRequest, assertOwnership } from '../middleware/auth';
+import { z } from 'zod';
 import db from '../db';
-import { v4 as uuid } from 'uuid';
+import { HttpError, idParam, parse, route } from '../lib/http';
+import { email, personName, phone } from '../lib/fields';
+import { AuthRequest, requireAuth } from '../middleware/auth';
+import { limits } from '../middleware/rateLimit';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, limits.user());
 
-// GET /emergency-contacts
-router.get('/', async (req: AuthRequest, res, next) => {
-  try {
-    const contacts = await db('emergency_contacts')
-      .where({ user_id: req.userId })
-      .orderBy('priority', 'asc')
-      .orderBy('created_at', 'asc');
-    res.json(contacts);
-  } catch (err) { next(err); }
+const MAX_CONTACTS = 20;
+
+// Apps may send "" for an empty box; treat it as not given.
+const emptyToNull = (v: unknown) => (v === '' ? null : v);
+const fields = {
+  name: personName,
+  phone: z.preprocess(emptyToNull, phone.nullish()),
+  email: z.preprocess(emptyToNull, email.nullish()),
+  relationship: z.preprocess(emptyToNull, z.string().trim().max(40).nullish()),
+  notifySms: z.boolean().optional(),
+  notifyEmail: z.boolean().optional(),
+  notifyWhatsapp: z.boolean().optional(),
+  priority: z.number().int().min(1).max(100).optional(),
+};
+const createSchema = z.object(fields);
+const updateSchema = createSchema.partial();
+
+const columns: Record<string, string> = {
+  name: 'name', phone: 'phone', email: 'email', relationship: 'relationship', notifySms: 'notify_sms',
+  notifyEmail: 'notify_email', notifyWhatsapp: 'notify_whatsapp', priority: 'priority',
+};
+const toRow = (body: Record<string, unknown>) => Object.fromEntries(
+  Object.entries(body).filter(([, v]) => v !== undefined).map(([k, v]) => [columns[k], v]));
+
+const present = (c: any) => ({
+  id: c.id, name: c.name, phone: c.phone, email: c.email, relationship: c.relationship,
+  notifySms: c.notify_sms, notifyEmail: c.notify_email, notifyWhatsapp: c.notify_whatsapp, priority: c.priority,
 });
 
-// POST /emergency-contacts
-router.post('/', async (req: AuthRequest, res, next) => {
-  try {
-    const { name, phone, email, relationship, notifySms, notifyEmail, notifyWhatsapp, priority } = req.body;
-    if (!name) return res.status(400).json({ error: 'name required' });
-    if (!phone && !email) return res.status(400).json({ error: 'phone or email required' });
+router.get('/', route(async (req: AuthRequest, res) => {
+  const contacts = await db('emergency_contacts').where({ user_id: req.userId })
+    .orderBy('priority', 'asc').orderBy('created_at', 'asc');
+  res.json(contacts.map(present));
+}));
 
-    const [contact] = await db('emergency_contacts').insert({
-      id: uuid(),
-      user_id: req.userId,
-      name,
-      phone: phone ?? null,
-      email: email ?? null,
-      relationship: relationship ?? null,
-      notify_sms: notifySms ?? true,
-      notify_email: notifyEmail ?? false,
-      notify_whatsapp: notifyWhatsapp ?? false,
-      priority: priority ?? 1,
-    }).returning('*');
+router.post('/', route(async (req: AuthRequest, res) => {
+  const body = parse(createSchema, req.body);
+  if (!body.phone && !body.email) throw new HttpError(400, 'phone or email required');
 
-    res.status(201).json(contact);
-  } catch (err) { next(err); }
-});
+  const contact = await db.transaction(async trx => {
+    // Lock the user row so two requests at once cannot pass the limit together.
+    await trx('users').where({ id: req.userId }).forUpdate().first();
+    const [{ count }] = await trx('emergency_contacts').where({ user_id: req.userId }).count();
+    if (Number(count) >= MAX_CONTACTS) throw new HttpError(409, `You can have at most ${MAX_CONTACTS} emergency contacts`);
+    const [row] = await trx('emergency_contacts').insert({ ...toRow(body), user_id: req.userId }).returning('*');
+    return row;
+  });
+  res.status(201).json(present(contact));
+}));
 
-// PATCH /emergency-contacts/:id
-router.patch('/:id', async (req: AuthRequest, res, next) => {
-  try {
-    const contact = await db('emergency_contacts').where({ id: req.params.id }).first();
-    if (!contact) return res.status(404).json({ error: 'Not found' });
-    assertOwnership(contact.user_id, req.userId!);
+router.patch('/:id', route(async (req: AuthRequest, res) => {
+  const body = parse(updateSchema, req.body);
+  const updated = await db.transaction(async trx => {
+    const [row] = await trx('emergency_contacts').where({ id: idParam(req), user_id: req.userId })
+      .update({ ...toRow(body), updated_at: trx.fn.now() }).returning('*');
+    if (!row) throw new HttpError(404, 'Not found');
+    if (!row.phone && !row.email) throw new HttpError(400, 'phone or email required');
+    return row;
+  });
+  res.json(present(updated));
+}));
 
-    const allowed = ['name', 'phone', 'email', 'relationship',
-      'notify_sms', 'notify_email', 'notify_whatsapp', 'priority'];
-    const update: Record<string, any> = { updated_at: db.fn.now() };
-    for (const key of allowed) {
-      const camel = key.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
-      if (req.body[camel] !== undefined) update[key] = req.body[camel];
-      else if (req.body[key] !== undefined) update[key] = req.body[key];
-    }
-
-    const [updated] = await db('emergency_contacts')
-      .where({ id: req.params.id })
-      .update(update)
-      .returning('*');
-    res.json(updated);
-  } catch (err) { next(err); }
-});
-
-// DELETE /emergency-contacts/:id
-router.delete('/:id', async (req: AuthRequest, res, next) => {
-  try {
-    const contact = await db('emergency_contacts').where({ id: req.params.id }).first();
-    if (!contact) return res.status(404).json({ error: 'Not found' });
-    assertOwnership(contact.user_id, req.userId!);
-
-    await db('emergency_contacts').where({ id: req.params.id }).delete();
-    res.status(204).send();
-  } catch (err) { next(err); }
-});
+router.delete('/:id', route(async (req: AuthRequest, res) => {
+  const removed = await db('emergency_contacts').where({ id: idParam(req), user_id: req.userId }).delete();
+  if (!removed) throw new HttpError(404, 'Not found');
+  res.status(204).send();
+}));
 
 export default router;

@@ -1,58 +1,121 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { v4 as uuid } from 'uuid';
+import { z } from 'zod';
 import db from '../db';
+import { HttpError, idParam, parse, route } from '../lib/http';
+import { email, newPassword, personName, phone } from '../lib/fields';
+import { hashToken, newToken } from '../lib/tokens';
+import { AuthRequest, requireAuth, SESSION_IDLE_DAYS } from '../middleware/auth';
+import { limits } from '../middleware/rateLimit';
 
 const router = Router();
 const SALT_ROUNDS = 12;
+// Compared against when the email is unknown, so both cases take the same time.
+const DUMMY_HASH = bcrypt.hashSync(newToken(), SALT_ROUNDS);
 
-// POST /auth/register
-router.post('/register', async (req, res, next) => {
-  try {
-    const { email, password, fullName, phone } = req.body;
-    if (!email || !password || !fullName)
-      return res.status(400).json({ error: 'email, password, fullName required' });
-    if (password.length < 8)
-      return res.status(400).json({ error: 'Password must be at least 8 characters' });
+const deviceName = z.string().trim().max(80).optional();
 
-    const existing = await db('users').where({ email: email.toLowerCase() }).first();
-    if (existing) return res.status(409).json({ error: 'Email already registered' });
-
-    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-    const [user] = await db('users').insert({
-      id: uuid(),
-      email: email.toLowerCase(),
-      password_hash: passwordHash,
-      full_name: fullName,
-      phone: phone ?? null,
-    }).returning(['id', 'email', 'full_name', 'phone', 'created_at']);
-
-    const token = signToken(user.id);
-    res.status(201).json({ token, user });
-  } catch (err) { next(err); }
+const presentUser = (u: any) => ({
+  id: u.id, email: u.email, fullName: u.full_name, phone: u.phone, hasSafetyPin: Boolean(u.safety_pin_hash),
 });
 
-// POST /auth/login
-router.post('/login', async (req, res, next) => {
-  try {
-    const { email, password } = req.body;
-    if (!email || !password)
-      return res.status(400).json({ error: 'email and password required' });
-
-    const user = await db('users').where({ email: email.toLowerCase() }).first();
-    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
-
-    const valid = await bcrypt.compare(password, user.password_hash);
-    if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
-
-    const token = signToken(user.id);
-    res.json({ token, user: { id: user.id, email: user.email, fullName: user.full_name, phone: user.phone } });
-  } catch (err) { next(err); }
-});
-
-function signToken(userId: string): string {
-  return jwt.sign({ sub: userId }, process.env.JWT_SECRET!, { expiresIn: '30d' });
+async function startSession(userId: string, device?: string): Promise<string> {
+  const token = newToken();
+  await db('sessions').insert({
+    user_id: userId,
+    token_hash: hashToken(token),
+    device_name: device ?? null,
+    expires_at: new Date(Date.now() + SESSION_IDLE_DAYS * 86400_000),
+  });
+  return token;
 }
+
+async function requirePassword(userId: string, password: string) {
+  const user = await db('users').where({ id: userId }).first();
+  if (!user || !(await bcrypt.compare(password, user.password_hash)))
+    throw new HttpError(403, 'Password is incorrect');
+}
+
+router.post('/register', limits.registerPerIp(), route(async (req, res) => {
+  const body = parse(z.object({
+    email, password: newPassword, fullName: personName, phone: phone.nullish(), deviceName,
+  }), req.body);
+
+  const [user] = await db('users').insert({
+    email: body.email,
+    password_hash: await bcrypt.hash(body.password, SALT_ROUNDS),
+    full_name: body.fullName,
+    phone: body.phone ?? null,
+  }).onConflict('email').ignore().returning('*');
+  if (!user) throw new HttpError(409, 'Email already registered');
+
+  res.status(201).json({ token: await startSession(user.id, body.deviceName), user: presentUser(user) });
+}));
+
+router.post('/login', limits.loginPerIp(), limits.loginPerAccount(), route(async (req, res) => {
+  const body = parse(z.object({ email, password: z.string().min(1).max(200), deviceName }), req.body);
+  const user = await db('users').where({ email: body.email }).first();
+  const valid = await bcrypt.compare(body.password, user?.password_hash ?? DUMMY_HASH);
+  if (!user || !valid) throw new HttpError(401, 'Invalid credentials');
+
+  res.json({ token: await startSession(user.id, body.deviceName), user: presentUser(user) });
+}));
+
+// ── Signed-in account routes ─────────────────────────────────────────────────
+router.use(requireAuth, limits.user());
+const secretLimit = limits.secrets();
+
+router.get('/me', route(async (req: AuthRequest, res) => {
+  res.json(presentUser(await db('users').where({ id: req.userId }).first()));
+}));
+
+router.post('/logout', route(async (req: AuthRequest, res) => {
+  await db('sessions').where({ id: req.sessionId }).delete();
+  res.status(204).send();
+}));
+
+router.get('/sessions', route(async (req: AuthRequest, res) => {
+  const sessions = await db('sessions').where({ user_id: req.userId })
+    .where('expires_at', '>', new Date()).orderBy('last_used_at', 'desc');
+  res.json(sessions.map(s => ({
+    id: s.id, deviceName: s.device_name, createdAt: s.created_at, lastUsedAt: s.last_used_at,
+    current: s.id === req.sessionId,
+  })));
+}));
+
+/** Sign out every other device. */
+router.delete('/sessions', route(async (req: AuthRequest, res) => {
+  await db('sessions').where({ user_id: req.userId }).whereNot({ id: req.sessionId }).delete();
+  res.status(204).send();
+}));
+
+router.delete('/sessions/:id', route(async (req: AuthRequest, res) => {
+  const removed = await db('sessions').where({ id: idParam(req), user_id: req.userId }).delete();
+  if (!removed) throw new HttpError(404, 'Not found');
+  res.status(204).send();
+}));
+
+router.post('/password', secretLimit, route(async (req: AuthRequest, res) => {
+  const body = parse(z.object({ currentPassword: z.string().min(1).max(200), newPassword }), req.body);
+  await requirePassword(req.userId!, body.currentPassword);
+  const password_hash = await bcrypt.hash(body.newPassword, SALT_ROUNDS);
+  await db.transaction(async trx => {
+    await trx('users').where({ id: req.userId }).update({ password_hash, updated_at: trx.fn.now() });
+    await trx('sessions').where({ user_id: req.userId }).whereNot({ id: req.sessionId }).delete();
+  });
+  res.status(204).send();
+}));
+
+/** The safety PIN is asked for when ending an SOS, so holding the phone is not enough. */
+router.put('/safety-pin', secretLimit, route(async (req: AuthRequest, res) => {
+  const body = parse(z.object({
+    password: z.string().min(1).max(200),
+    pin: z.string().regex(/^\d{4,8}$/, 'Use 4 to 8 digits'),
+  }), req.body);
+  await requirePassword(req.userId!, body.password);
+  await db('users').where({ id: req.userId })
+    .update({ safety_pin_hash: await bcrypt.hash(body.pin, SALT_ROUNDS), updated_at: db.fn.now() });
+  res.status(204).send();
+}));
 
 export default router;

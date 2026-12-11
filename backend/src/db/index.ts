@@ -1,9 +1,10 @@
 import Knex from 'knex';
+import { config } from '../config';
 
 const db = Knex({
   client: 'pg',
-  connection: process.env.DATABASE_URL,
-  pool: { min: 2, max: 10 }
+  connection: config.databaseUrl,
+  pool: { min: 0, max: 10 },
 });
 
 export default db;

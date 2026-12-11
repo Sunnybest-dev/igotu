@@ -1,6 +1,9 @@
 {
   "preset": "ts-jest",
   "testEnvironment": "node",
-  "testMatch": ["**/__tests__/**/*.test.ts"],
-  "setupFiles": ["<rootDir>/src/__tests__/setup.ts"]
+  "testMatch": ["**/src/__tests__/**/*.test.ts"],
+  "globalSetup": "<rootDir>/test/globalSetup.cjs",
+  "globalTeardown": "<rootDir>/test/globalTeardown.cjs",
+  "setupFiles": ["<rootDir>/src/__tests__/setup.ts"],
+  "testTimeout": 30000
 }
