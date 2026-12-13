@@ -9,7 +9,8 @@ import { limits } from '../middleware/rateLimit';
 const router = Router();
 router.use(requireAuth, limits.user());
 
-const MAX_CONTACTS = 20;
+/** The Safety Circle starts small, so that every person in it has really agreed to help. */
+const MAX_CONTACTS = 5;
 
 // Apps may send "" for an empty box; treat it as not given.
 const emptyToNull = (v: unknown) => (v === '' ? null : v);

@@ -16,7 +16,14 @@ import voiceRouter from './routes/voice';
 const app = express();
 
 app.set('trust proxy', config.trustProxyHops);
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      // With http, as on a developer's computer, this would break the answer buttons on the tracking page.
+      upgradeInsecureRequests: config.publicBaseUrl.startsWith('https:') ? [] : null,
+    },
+  },
+}));
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/healthz', route(async (_req, res) => {

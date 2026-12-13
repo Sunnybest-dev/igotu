@@ -61,7 +61,8 @@ export async function deliver(passes = 1) {
 /** Starting an SOS triggers sending in the background; wait for that to finish. */
 export async function settle() {
   for (let i = 0; i < 100; i++) {
-    const [{ count }] = await db('emergency_delivery_attempts').where({ status: 'QUEUED', attempts: 0 }).count();
+    const [{ count }] = await db('emergency_delivery_attempts').where({ channel: 'sms', status: 'QUEUED' })
+      .whereNull('accepted_at').whereNull('error').count(); // not tried yet, or being tried
     if (Number(count) === 0) break;
     await new Promise(r => setTimeout(r, 20));
   }

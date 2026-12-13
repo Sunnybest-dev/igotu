@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "IGOT-U",
+    "slug": "igotu",
+    "scheme": "igotu",
+    "version": "1.0.0",
+    "platforms": ["ios", "android"],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0D1B2A",
+    "ios": {
+      "bundleIdentifier": "com.igotu",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.igotu",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#0D1B2A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false,
+          "faceIDPermission": "Use Face ID to unlock IGOT-U."
+        }
+      ],
+      ["expo-sqlite", { "useSQLCipher": true }],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "During an SOS, IGOT-U shows your emergency contacts where you are.",
+          "locationAlwaysAndWhenInUsePermission": "During an SOS, IGOT-U shows your emergency contacts where you are, also while your phone is locked.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0D1B2A",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
+    ]
+  }
+}

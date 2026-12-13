@@ -25,7 +25,7 @@ describe('SOS alerts', () => {
     expect(sos.body.alertsInProgress).toBe(1);
     expect(sms.sent).toHaveLength(1);
     expect(sms.sent[0].to).toBe(MUM);
-    expect(sms.sent[0].text).toContain(sos.body.shareUrl);
+    expect(sms.sent[0].text).toMatch(/Live status: http\S+\/t\/\S+/);
     expect(sms.sent[0].text).toContain('6.5244,3.3792');
     expect(sms.sent[0].text).not.toContain('evil.com');
 

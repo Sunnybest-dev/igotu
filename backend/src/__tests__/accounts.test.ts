@@ -103,6 +103,17 @@ describe('accounts', () => {
     expect((await call({ ...u, token: login.body.token }, 'get', '/auth/me')).status).toBe(401);
   });
 
+  it('checks the safety PIN for a new phone', async () => {
+    const u = await newUser();
+    const verify = (pin: string) => call(u, 'post', '/auth/safety-pin/verify', { pin });
+    expect((await verify('482913')).status).toBe(403); // none set yet
+    expect((await call(u, 'get', '/auth/me')).body.hasSafetyPin).toBe(false);
+    await call(u, 'put', '/auth/safety-pin', { password: PASSWORD, pin: '482913' });
+    expect((await call(u, 'get', '/auth/me')).body.hasSafetyPin).toBe(true);
+    expect((await verify('111111')).status).toBe(403);
+    expect((await verify('482913')).status).toBe(204);
+  });
+
   it('cannot end a session that belongs to someone else', async () => {
     const [a, b] = [await newUser(), await newUser()];
     const row = await db('sessions').where({ user_id: b.id }).first();
@@ -123,11 +134,11 @@ describe('emergency contacts', () => {
     expect((await call(a, 'get', '/emergency-contacts')).body[0].phone).toBe('+447700900123');
   });
 
-  it('refuses a number that could not be texted, and more than 20 contacts', async () => {
+  it('refuses a number that could not be texted, and more than 5 contacts', async () => {
     const u = await newUser();
     expect((await addContact(u, '0801 234 5678')).status).toBe(400);
-    const all = await Promise.all(Array.from({ length: 22 }, (_, i) => addContact(u, `+4477009001${10 + i}`)));
-    expect(all.filter(r => r.status === 201)).toHaveLength(20);
+    const all = await Promise.all(Array.from({ length: 8 }, (_, i) => addContact(u, `+4477009001${10 + i}`)));
+    expect(all.filter(r => r.status === 201)).toHaveLength(5);
   });
 });
 

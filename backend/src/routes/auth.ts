@@ -36,6 +36,14 @@ async function requirePassword(userId: string, password: string) {
     throw new HttpError(403, 'Password is incorrect');
 }
 
+const newPin = z.string().regex(/^\d{4,8}$/, 'Use 4 to 8 digits');
+
+/** The safety PIN and the duress PIN do opposite things, so they can never be the same. */
+async function requireDifferent(userId: string, column: 'safety_pin_hash' | 'duress_pin_hash', pin: string) {
+  const user = await db('users').where({ id: userId }).first();
+  if (user[column] && await bcrypt.compare(pin, user[column])) throw new HttpError(400, 'Choose a different PIN');
+}
+
 router.post('/register', limits.registerPerIp(), route(async (req, res) => {
   const body = parse(z.object({
     email, password: newPassword, fullName: personName, phone: phone.nullish(), deviceName,
@@ -110,11 +118,35 @@ router.post('/password', secretLimit, route(async (req: AuthRequest, res) => {
 router.put('/safety-pin', secretLimit, route(async (req: AuthRequest, res) => {
   const body = parse(z.object({
     password: z.string().min(1).max(200),
-    pin: z.string().regex(/^\d{4,8}$/, 'Use 4 to 8 digits'),
+    pin: newPin,
   }), req.body);
   await requirePassword(req.userId!, body.password);
+  await requireDifferent(req.userId!, 'duress_pin_hash', body.pin);
   await db('users').where({ id: req.userId })
     .update({ safety_pin_hash: await bcrypt.hash(body.pin, SALT_ROUNDS), updated_at: db.fn.now() });
+  res.status(204).send();
+}));
+
+/**
+ * The duress PIN seems to end an SOS while it goes on. Whether one is set is never
+ * shown: someone who forces the user to open the app must not find out. null removes it.
+ */
+router.put('/duress-pin', secretLimit, route(async (req: AuthRequest, res) => {
+  const body = parse(z.object({ password: z.string().min(1).max(200), pin: newPin.nullable() }), req.body);
+  await requirePassword(req.userId!, body.password);
+  if (body.pin !== null) await requireDifferent(req.userId!, 'safety_pin_hash', body.pin);
+  await db('users').where({ id: req.userId }).update({
+    duress_pin_hash: body.pin === null ? null : await bcrypt.hash(body.pin, SALT_ROUNDS), updated_at: db.fn.now(),
+  });
+  res.status(204).send();
+}));
+
+/** A new phone checks the existing PIN here before it starts using it for its own app lock. */
+router.post('/safety-pin/verify', secretLimit, route(async (req: AuthRequest, res) => {
+  const { pin } = parse(z.object({ pin: z.string().max(8) }), req.body);
+  const user = await db('users').where({ id: req.userId }).first();
+  if (!user.safety_pin_hash || !(await bcrypt.compare(pin, user.safety_pin_hash)))
+    throw new HttpError(403, 'PIN is incorrect');
   res.status(204).send();
 }));
 

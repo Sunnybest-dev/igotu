@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "ts-node-dev --respawn src/server.ts",
+    "dev:local": "node scripts/dev-local.cjs",
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "jest --runInBand",

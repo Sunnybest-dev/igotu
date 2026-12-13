@@ -37,7 +37,7 @@ router.post('/', route(async (req: AuthRequest, res) => {
   const body = parse(z.object({
     sosEventId: uuid,
     mediaType: z.enum(['VIDEO_AUDIO', 'AUDIO_ONLY', 'VIDEO_ONLY', 'EVIDENCE_BURST']),
-    retentionDays: z.number().int().min(1).max(365).default(7),
+    retentionDays: z.number().int().min(1).max(365).default(30),
     // True when the phone encrypts the pieces before uploading them.
     clientEncrypted: z.boolean().default(false),
   }), req.body);
