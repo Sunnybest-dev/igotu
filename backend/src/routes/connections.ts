@@ -64,9 +64,19 @@ async function accept(requestWhere: Record<string, unknown>, userId: string, met
     if (!request) throw new HttpError(404, 'Not found');
     if (request.accepted !== null) throw new HttpError(409, 'Already resolved');
     if (new Date(request.expires_at) < new Date()) throw new HttpError(410, 'Expired');
-    await assertCanConnect(trx, request.from_user_id, userId);
-
-    await trx('connection_requests').where({ id: request.id }).update({ accepted: true, to_user_id: userId });
+    if (request.contact_id) {
+      // An invitation for one emergency contact. Already connected is fine; a block on either side is not.
+      if (request.from_user_id === userId) throw new HttpError(400, 'You cannot accept your own invitation');
+      const existing = await between(trx, request.from_user_id, userId);
+      if (existing.some(c => c.status === 'BLOCKED')) throw new HttpError(404, 'Not found');
+      await trx('connection_requests').where({ id: request.id }).update({ accepted: true, to_user_id: userId });
+      await trx('emergency_contacts').where({ id: request.contact_id, user_id: request.from_user_id }).update({ linked_user_id: userId });
+      if (existing.length === 2) return existing.find(c => c.user_id === userId).id as string;
+      await trx('igotu_connections').where(q => q.whereIn('id', existing.map(c => c.id))).delete(); // half a connection: make it whole
+    } else {
+      await assertCanConnect(trx, request.from_user_id, userId);
+      await trx('connection_requests').where({ id: request.id }).update({ accepted: true, to_user_id: userId });
+    }
     const rows = await trx('igotu_connections').insert([
       { user_id: userId, connected_user_id: request.from_user_id, verification_method: method },
       { user_id: request.from_user_id, connected_user_id: userId, verification_method: method },
@@ -144,6 +154,16 @@ router.post('/request/:id/reject', route(async (req: AuthRequest, res) => {
 
 router.post('/invitation', inviteLimit, route(async (req: AuthRequest, res) => {
   res.json(await createInvitation(req.userId!));
+}));
+
+/** Who an invitation is from, so nobody accepts one blindly. */
+router.post('/invitation/preview', inviteLimit, route(async (req: AuthRequest, res) => {
+  const { token } = parse(z.object({ token: z.string().min(1).max(200) }), req.body);
+  const r = await db('connection_requests as r').join('users as u', 'u.id', 'r.from_user_id')
+    .where({ 'r.token_hash': hashToken(token) }).whereNull('r.accepted').where('r.expires_at', '>', new Date())
+    .first('u.full_name', 'r.expires_at', 'r.contact_id', 'r.from_user_id');
+  if (!r || r.from_user_id === req.userId) throw new HttpError(404, 'This invitation is not valid. Ask for a new one.');
+  res.json({ fromUserName: r.full_name, expiresAt: r.expires_at, emergencyContact: Boolean(r.contact_id) });
 }));
 
 router.post('/invitation/accept', inviteLimit, route(async (req: AuthRequest, res) => {

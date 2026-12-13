@@ -6,7 +6,11 @@ export interface Device { id: string; deviceName: string | null; createdAt: stri
 export interface Contact {
   id: string; name: string; phone: string | null; email: string | null; relationship: string | null;
   notifySms: boolean; notifyEmail: boolean; notifyWhatsapp: boolean; priority: number;
+  /** The IGOT-U account that accepted this contact's invitation; they also get alerts in the app. */
+  appUserName?: string | null;
 }
+export interface Invitation { code: string; expiresAt: string; appLink: string; webLink: string }
+export interface Connection { connectionId: string; connectedUserName: string }
 export type ContactInput = Pick<Contact, 'name' | 'phone' | 'relationship'>;
 
 export interface Position {
@@ -126,4 +130,13 @@ export const api = {
   addContact: (c: ContactInput) => call<Contact>('POST', '/emergency-contacts', c),
   updateContact: (id: string, c: Partial<ContactInput>) => call<Contact>('PATCH', `/emergency-contacts/${id}`, c),
   deleteContact: (id: string) => call<null>('DELETE', `/emergency-contacts/${id}`),
+  inviteContact: (id: string) => call<Invitation>('POST', `/emergency-contacts/${id}/invite`),
+
+  previewInvitation: (token: string) =>
+    call<{ fromUserName: string; expiresAt: string; emergencyContact: boolean }>('POST', '/connections/invitation/preview', { token }),
+  acceptInvitation: (token: string) => call<Connection>('POST', '/connections/invitation/accept', { token }),
+  /** People whose alerts this user gets, and who get theirs. */
+  connections: () => call<Connection[]>('GET', '/connections'),
+  removeConnection: (id: string) => call<null>('DELETE', `/connections/${id}`),
+  setPushToken: (token: string | null) => call<null>('PUT', '/auth/push-token', { token }),
 };

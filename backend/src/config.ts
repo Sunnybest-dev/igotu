@@ -22,6 +22,11 @@ const schema = z.object({
   SMSGATE_USERNAME: optional,
   SMSGATE_PASSWORD: optional,
 
+  // Push alerts to contacts who have the app. Expo's service needs no key; EXPO_ACCESS_TOKEN is
+  // only for projects that switched on Expo's enhanced push security. Default: expo in production.
+  PUSH_PROVIDER: z.preprocess(blankToUndefined, z.enum(['none', 'log', 'expo']).optional()),
+  EXPO_ACCESS_TOKEN: optional,
+
   AWS_REGION: z.preprocess(blankToUndefined, z.string().default('us-east-1')),
   RECORDINGS_BUCKET: optional,
   S3_BUCKET: optional, // older name, still accepted
@@ -41,6 +46,8 @@ if (env.SMS_PROVIDER === 'smsgate' && (!env.SMSGATE_USERNAME || !env.SMSGATE_PAS
   throw new Error('SMS_PROVIDER=smsgate needs SMSGATE_USERNAME and SMSGATE_PASSWORD');
 if (env.SMS_PROVIDER === 'log' && isProduction)
   throw new Error('SMS_PROVIDER=log only pretends to send and cannot be used in production');
+if (env.PUSH_PROVIDER === 'log' && isProduction)
+  throw new Error('PUSH_PROVIDER=log only pretends to send and cannot be used in production');
 
 export const config = {
   isProduction,
@@ -51,6 +58,10 @@ export const config = {
   sms: {
     provider: env.SMS_PROVIDER,
     smsgate: { url: env.SMSGATE_URL.replace(/\/+$/, ''), username: env.SMSGATE_USERNAME ?? '', password: env.SMSGATE_PASSWORD ?? '' },
+  },
+  push: {
+    provider: env.PUSH_PROVIDER ?? (isProduction ? 'expo' : 'log'),
+    expoAccessToken: env.EXPO_ACCESS_TOKEN,
   },
   storage: {
     region: env.AWS_REGION,

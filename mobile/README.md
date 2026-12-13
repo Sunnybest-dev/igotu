@@ -40,8 +40,15 @@ Phone and computer must be on the same Wi-Fi, and Windows Firewall must allow No
 | Silent SOS: no countdown, sound or vibration; hold the button again to see it | `src/lib/sos.ts` |
 | Without internet: one tap opens a text to the contacts in the phone's own app | `src/screens/SosScreen.tsx` |
 | Safety timer: "check in within 1 hour". The phone reminds 10 minutes before and at the time; 5 minutes after it, the server alerts the contacts with the last known place, even if the phone is off. Checking in or adding time needs the PIN; the duress PIN looks the same but alerts quietly | `src/app/timer.tsx`, `src/lib/reminders.ts` |
+| App alerts: a contact who has IGOT-U accepts an invitation the user shares, then gets a push as well as each text. Never matched by phone number. Tapping the push opens the live status page | `src/lib/push.ts`, `src/app/join.tsx`, `src/app/contacts.tsx` |
 
-Not built yet: push notifications to contacts, voice and audio evidence. The emergency numbers in
+### Before app alerts work in a real build
+
+1. Run `npx eas init` once. It adds the project id to `app.json`; without it the app cannot get a push token and says so.
+2. For Android, add the Firebase (FCM) credentials to the EAS project: `npx eas credentials`. Expo Go cannot receive pushes on Android.
+3. The server sends through Expo's free push service (`PUSH_PROVIDER=expo`, the default in production).
+
+Not built yet: voice and audio evidence. The emergency numbers in
 `src/lib/emergencyNumbers.ts` must be confirmed with each national authority before launch. Background
 location has only been tested in code, not on a real phone.
 

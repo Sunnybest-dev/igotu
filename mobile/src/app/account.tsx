@@ -4,7 +4,7 @@ import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import { PinPad } from '../components/PinPad';
 import { colors } from '../components/theme';
 import { Body, Button, Card, Field, Heading, Message, Screen } from '../components/ui';
-import { api, Device, errorMessage, OfflineError } from '../lib/api';
+import { api, Connection, Device, errorMessage, OfflineError } from '../lib/api';
 import { silentSos } from '../lib/sos';
 import { biometrics } from '../lib/vault';
 import { useSession } from '../state/session';
@@ -20,6 +20,7 @@ export default function Account() {
       <SilentSetting />
       <DuressPin />
       <EndEverySos />
+      <Circles />
       <BiometricSetting />
       <Devices />
       <ChangePassword />
@@ -120,6 +121,36 @@ function BiometricSetting() {
           : 'Not available. Add a fingerprint or face in your phone\u2019s settings first.'}
       </Body>
       <Message>{message}</Message>
+    </Card>
+  );
+}
+
+/** People linked in the app: they get this user's alerts as pushes, or this user gets theirs. */
+function Circles() {
+  const [people, setPeople] = useState<Connection[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => {
+    api.connections().then(c => { setPeople(c); setError(null); }, err => setError(errorMessage(err)));
+  }, []);
+  useEffect(load, [load]);
+
+  const remove = (c: Connection) => Alert.alert(`Remove ${c.connectedUserName}?`,
+    'App alerts stop between you both. Text messages to emergency contacts are not affected.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => { api.removeConnection(c.connectionId).then(load, err => setError(errorMessage(err))); } },
+    ]);
+  if (people?.length === 0 && !error) return null;
+  return (
+    <Card>
+      <Heading>Linked in the app</Heading>
+      <Body muted>You and these people can get each other&apos;s SOS alerts in the app.</Body>
+      <Message>{error}</Message>
+      {people?.map(c => (
+        <View key={c.connectionId} style={styles.device}>
+          <Body>{c.connectedUserName}</Body>
+          <Button kind="danger" title={`Remove ${c.connectedUserName}`} onPress={() => remove(c)} />
+        </View>
+      ))}
     </Card>
   );
 }

@@ -28,7 +28,7 @@ export interface SosInput {
 }
 export type Secret = { pin?: string; password?: string };
 export type Answer = 'COMING' | 'CANNOT' | 'CALLED_SERVICES' | 'RECEIVED';
-type Contact = { id: string; name: string; phone: string };
+type Contact = { id: string; name: string; phone?: string };
 
 export async function createShareLink(conn: Knex, userId: string, sosEventId: string, contact?: Contact): Promise<string> {
   const token = newToken();
@@ -64,6 +64,42 @@ async function smsLeftToday(conn: Knex, userId: string) {
     .where({ user_id: userId, channel: 'sms' }).whereNot({ status: 'FAILED' })
     .where('created_at', '>', new Date(Date.now() - 86400_000)).count();
   return MAX_SMS_PER_DAY - Number(count);
+}
+
+// ── Push alerts to contacts who use the app ───────────────────────────────────
+
+/**
+ * Phones that get push alerts for this user: contacts who accepted an invitation, are still
+ * connected, still receive SOS alerts, and are signed in on a phone that registered for alerts.
+ * `only` limits it to some contacts.
+ */
+const pushTargets = (conn: Knex, userId: string, only?: Knex.QueryBuilder) => conn('emergency_contacts as c')
+  .join('igotu_connections as ic', q => q.on('ic.user_id', 'c.user_id').andOn('ic.connected_user_id', 'c.linked_user_id'))
+  .join('connection_permissions as p', 'p.connection_id', 'ic.id')
+  .join('sessions as s', 's.user_id', 'c.linked_user_id')
+  .where({ 'c.user_id': userId, 'ic.status': 'CONNECTED', 'p.receive_sos_alerts': true })
+  .whereNotNull('s.push_token').where('s.expires_at', '>', new Date())
+  .modify(q => { if (only) q.whereIn('c.id', only); })
+  .distinctOn('s.push_token').orderBy('s.push_token')
+  .select('c.id', 'c.name', 'c.linked_user_id', 's.push_token');
+
+/** Contacts whose first push alert went out, or may have. */
+const pushed = (conn: Knex, id: string, accepted = true) => conn('emergency_delivery_attempts')
+  .where({ sos_event_id: id, channel: 'push', kind: 'ALERT' }).whereNotNull('contact_id')
+  .modify(q => { if (accepted) q.whereNotNull('accepted_at'); })
+  .select('contact_id');
+
+async function queuePushes(conn: Knex, userId: string, eventId: string, kind: string, targets: any[],
+  message: { title: string; body: string }, link?: (c: Contact) => Promise<string>) {
+  const links = new Map<string, string>(); // one link for each person, however many phones they have
+  for (const t of targets) {
+    const contact = { id: t.id, name: t.name };
+    if (link && !links.has(t.id)) links.set(t.id, await link(contact));
+    await conn('emergency_delivery_attempts').insert({
+      ...attempt(userId, eventId, contact, 'push', t.push_token), recipient_user_id: t.linked_user_id,
+      kind, title: message.title, link: links.get(t.id) ?? null, ...queued(message.body),
+    });
+  }
 }
 
 const mapLink = (e: { latitude: unknown; longitude: unknown }) => `https://maps.google.com/?q=${e.latitude},${e.longitude}`;
@@ -129,6 +165,14 @@ export async function activateSos(userId: string, input: SosInput) {
           rows.push({ ...attempt(userId, input.sosEventId, c, 'whatsapp', c.phone), status: 'FAILED', error: 'WhatsApp alerts must be sent from the phone' });
       }
       for (const row of rows) await trx('emergency_delivery_attempts').insert(row);
+
+      const quiet = input.silent ? ' Do not call them.' : '';
+      await queuePushes(trx, userId, input.sosEventId, 'ALERT', await pushTargets(trx, userId), test
+        ? { title: `IGOT-U practice from ${name}`, body: 'There is NO emergency. Tap to confirm you got it.' }
+        : {
+          title: input.missedCheckIn ? `${name} did not check in` : `EMERGENCY: ${name} needs help`,
+          body: `Tap to see where they are and say if you can help.${quiet}`,
+        }, c => createShareLink(trx, userId, input.sosEventId, c));
     }
     return { created: Boolean(created), shareUrl };
   });
@@ -208,13 +252,18 @@ async function end(userId: string, id: string, state: EndState) {
     const alerts = () => trx('emergency_delivery_attempts').where({ sos_event_id: id });
     await alerts().where({ status: 'QUEUED' }).whereNull('accepted_at')
       .update({ status: 'FAILED', error: 'The SOS ended before this was sent', next_attempt_at: null });
-    await alerts().update({ body: null });
+    await alerts().update({ body: null, link: null });
 
     const text = `IGOT-U: the SOS from ${nameForSms(user.full_name)} was ended by them. If you are still worried, call them.`;
     for (const a of recipients) {
       await trx('emergency_delivery_attempts').insert({
         ...attempt(userId, id, { id: a.contact_id, name: a.contact_name }, 'sms', a.recipient_address),
         kind: 'ALL_CLEAR', ...queued(text),
+      });
+    }
+    if (!event.is_test) {
+      await queuePushes(trx, userId, id, 'ALL_CLEAR', await pushTargets(trx, userId, pushed(trx, id)), {
+        title: 'SOS ended', body: `${nameForSms(user.full_name)} ended the SOS. If you are still worried, call them.`,
       });
     }
     return ended;
@@ -240,6 +289,10 @@ export async function endUnderDuress(userId: string, id: string, state: EndState
         ...queued(`URGENT: ${nameForSms(user.full_name)} was forced to switch off their SOS and may be under threat. Do NOT call or text them. Contact emergency services. Live status: ${url}`),
       });
     }
+    await queuePushes(trx, userId, id, 'DURESS', await pushTargets(trx, userId, pushed(trx, id, false)), {
+      title: `URGENT: ${nameForSms(user.full_name)} may be under threat`,
+      body: 'They were forced to switch off their SOS. Do NOT call or text them. Contact emergency services.',
+    }, c => createShareLink(trx, userId, id, c));
     return updated;
   });
 }
@@ -312,7 +365,9 @@ export async function repeatUnanswered() {
         .where({ sos_event_id: id, channel: 'sms', kind: 'ALERT' }).whereNotNull('accepted_at')
         .whereNotIn('contact_id', trx('sos_responses').where({ sos_event_id: id, answer: 'CANNOT' }).select('contact_id'))
         .orderBy('recipient_address');
-      if (sent.length === 0) return trx('sos_events').where({ id }).update({ repeat_at: later(60_000) });
+      const cannot = trx('sos_responses').where({ sos_event_id: id, answer: 'CANNOT' }).select('contact_id');
+      const phones = await pushTargets(trx, e.user_id, pushed(trx, id).whereNotIn('contact_id', cannot));
+      if (sent.length === 0 && phones.length === 0) return trx('sos_events').where({ id }).update({ repeat_at: later(60_000) });
 
       const user = await trx('users').where({ id: e.user_id }).first();
       // The owner may have switched the links off; a repeat must not switch them on again.
@@ -327,6 +382,9 @@ export async function repeatUnanswered() {
           ...queued(`STILL AN EMERGENCY: nobody has said they are helping ${nameForSms(user.full_name)}.${quietly(e) ? ' Do not call them.' : ''}${url}`),
         });
       }
+      await queuePushes(trx, e.user_id, id, 'REPEAT', phones, {
+        title: 'STILL AN EMERGENCY', body: `Nobody has said they are helping ${nameForSms(user.full_name)}.${quietly(e) ? ' Do not call them.' : ''} Tap to answer.`,
+      }, linked ? c => createShareLink(trx, e.user_id, id, c) : undefined);
       const repeats = e.repeats + 1;
       await trx('sos_events').where({ id }).update({ repeats, repeat_at: repeats < MAX_REPEATS ? later(SECOND_REPEAT_MS) : null });
     });
@@ -352,6 +410,10 @@ export async function reportSilence() {
           kind: 'SILENCE', ...queued(text),
         });
       }
+      await queuePushes(trx, e.user_id, id, 'SILENCE', await pushTargets(trx, e.user_id, pushed(trx, id)), {
+        title: `${nameForSms(user.full_name)}'s phone stopped updating`,
+        body: `Last heard from at ${time} UTC. This can mean no signal, an empty battery or trouble.${quietly(e) ? ' Do not call them.' : ''}`,
+      });
       await trx('sos_events').where({ id }).update({ silence_alerted_at: new Date() });
     });
   }

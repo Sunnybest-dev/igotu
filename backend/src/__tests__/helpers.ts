@@ -5,6 +5,7 @@ import db from '../db';
 import app from '../index';
 import { processOutbox } from '../jobs/outbox';
 import { hashToken, newToken } from '../lib/tokens';
+import { PushMessage, PushProvider, PushReceipt, PushTicket, setPushProvider } from '../services/push';
 import { setSmsProvider, SmsProvider, SmsStatus } from '../services/sms';
 
 export const PASSWORD = 'correct horse battery';
@@ -41,6 +42,22 @@ export class FakeSms implements SmsProvider {
   async status() { return this.next; }
 }
 
+export class FakePush implements PushProvider {
+  name = 'fake';
+  sent: PushMessage[] = [];
+  /** What the service says about each message; by default it takes it. */
+  ticket: (m: PushMessage) => PushTicket = () => ({ ok: true, id: crypto.randomUUID() });
+  receipt: PushReceipt = { ok: true };
+  async send(messages: PushMessage[]) { this.sent.push(...messages); return messages.map(m => this.ticket(m)); }
+  async receipts(ids: string[]) { return Object.fromEntries(ids.map(id => [id, this.receipt])); }
+}
+
+export function freshPush() {
+  const push = new FakePush();
+  setPushProvider(push);
+  return push;
+}
+
 export async function freshSms() {
   await db('emergency_delivery_attempts').delete();
   const sms = new FakeSms();
@@ -61,7 +78,7 @@ export async function deliver(passes = 1) {
 /** Starting an SOS triggers sending in the background; wait for that to finish. */
 export async function settle() {
   for (let i = 0; i < 100; i++) {
-    const [{ count }] = await db('emergency_delivery_attempts').where({ channel: 'sms', status: 'QUEUED' })
+    const [{ count }] = await db('emergency_delivery_attempts').whereIn('channel', ['sms', 'push']).where({ status: 'QUEUED' })
       .whereNull('accepted_at').whereNull('error').count(); // not tried yet, or being tried
     if (Number(count) === 0) break;
     await new Promise(r => setTimeout(r, 20));

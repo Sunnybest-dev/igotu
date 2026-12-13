@@ -28,6 +28,11 @@ export default function Home() {
         <Button kind={contacts?.length === 0 ? 'primary' : 'secondary'} title="Manage contacts" onPress={() => router.push('/contacts')} />
       </Card>
       <Card>
+        <Heading>Were you invited?</Heading>
+        <Body muted>If someone asked you to be their emergency contact, enter the code from their message.</Body>
+        <Button kind="secondary" title="Enter invitation code" onPress={() => router.push('/join')} />
+      </Card>
+      <Card>
         <Heading>Safety timer</Heading>
         <Body muted>Going somewhere? If you have not checked in by the time you choose, your contacts are alerted.</Body>
         <Button kind="secondary" title="Open safety timer" onPress={() => router.push('/timer')} />

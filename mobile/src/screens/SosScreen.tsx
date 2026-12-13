@@ -35,33 +35,48 @@ function Countdown({ seconds }: { seconds: number }) {
 const ANSWERS: Record<SosAnswer['answer'], string> = {
   COMING: 'Is on it', CANNOT: 'Cannot help', CALLED_SERVICES: 'Called emergency services', RECEIVED: 'Got the test',
 };
-const STATUS: Record<Delivery['status'], string> = {
+const TEXT: Record<Delivery['status'], string> = {
   QUEUED: 'Sending\u2026', SENT: 'Text sent', DELIVERED: 'Text delivered', FAILED: 'Text not sent',
 };
+const APP: Record<Delivery['status'], string> = {
+  QUEUED: 'App alert sending\u2026', SENT: 'App alert sent', DELIVERED: 'App alert sent', FAILED: 'App alert not sent',
+};
+type Person = { id: string; name: string; text: string; tone: string; failed: boolean };
 
-/** One line for each person: their answer, or else how far the latest text got. */
-function people(view: SosState['view']) {
+/** One line for each person: their answer, or else how far the latest text and app alert got. */
+function people(view: SosState['view']): Person[] {
   // By id: two contacts can have the same name.
-  const byId = new Map<string, { id: string; name: string; text: string; tone: string }>();
+  const byId = new Map<string, { name: string; sms?: Delivery; push?: Delivery }>();
   for (const d of view?.deliveries ?? []) {
-    if (d.channel !== 'sms' || d.kind === 'ALL_CLEAR') continue;
-    const [id, name] = [d.contactId ?? d.id, d.contactName ?? 'Contact'];
-    // A repeat that failed does not undo a text that arrived.
-    if (d.status === 'FAILED' && byId.has(id)) continue;
-    byId.set(id, {
-      id, name, text: STATUS[d.status], tone: d.status === 'FAILED' ? colors.danger : d.status === 'QUEUED' ? colors.muted : colors.text,
+    if ((d.channel !== 'sms' && d.channel !== 'push') || d.kind === 'ALL_CLEAR') continue;
+    const id = d.contactId ?? d.id;
+    const person = byId.get(id) ?? { name: d.contactName ?? 'Contact' };
+    const channel = d.channel as 'sms' | 'push';
+    // A repeat that failed does not undo one that arrived.
+    if (!(d.status === 'FAILED' && person[channel])) person[channel] = d;
+    byId.set(id, person);
+  }
+  const list = new Map<string, Person>([...byId].map(([id, p]) => {
+    const sent = [p.sms, p.push].filter((d): d is Delivery => Boolean(d));
+    const failed = sent.every(d => d.status === 'FAILED');
+    // An app alert that failed only matters when there is no text either.
+    const parts = [p.sms && TEXT[p.sms.status], p.push && (p.push.status !== 'FAILED' || !p.sms) && APP[p.push.status]];
+    const tone = failed ? colors.danger : sent.every(d => d.status === 'QUEUED') ? colors.muted : colors.text;
+    return [id, { id, name: p.name, text: parts.filter(Boolean).join(' \u00b7 '), tone, failed }];
+  }));
+  for (const r of view?.responses ?? []) {
+    list.set(r.contactId, {
+      id: r.contactId, name: r.name, text: ANSWERS[r.answer], tone: r.answer === 'CANNOT' ? colors.warning : colors.success, failed: false,
     });
   }
-  for (const r of view?.responses ?? [])
-    byId.set(r.contactId, { id: r.contactId, name: r.name, text: ANSWERS[r.answer], tone: r.answer === 'CANNOT' ? colors.warning : colors.success });
-  return [...byId.values()];
+  return [...list.values()];
 }
 
 function Active({ state }: { state: SosState }) {
   const { sos, view, offline, located, position } = state;
   const [ending, setEnding] = useState(false);
   const list = people(view);
-  const reachedNobody = view !== null && list.every(p => p.text === STATUS.FAILED);
+  const reachedNobody = view !== null && list.every(p => p.failed);
   if (!sos) return null;
   if (ending) return <End test={sos.test} onBack={() => setEnding(false)} />;
 
@@ -74,7 +89,7 @@ function Active({ state }: { state: SosState }) {
         <Message tone="warning">
           {offline ? 'No connection yet. IGOT-U keeps trying. You can also send a text or call.' : 'Alerting your contacts\u2026'}
         </Message>
-      ) : reachedNobody ? <Message>No text could be sent to your contacts. Call someone now.</Message>
+      ) : reachedNobody ? <Message>No alert could be sent to your contacts. Call someone now.</Message>
         : offline && <Message tone="warning">Connection lost. Your contacts were alerted and see your last known place.</Message>}
 
       {list.length > 0 && (

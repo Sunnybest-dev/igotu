@@ -36,10 +36,10 @@ async function find(token: string) {
   };
 }
 
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const when = (d: Date) => new Date(d).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
-function page(title: string, body: string, refresh: boolean) {
+export function page(title: string, body: string, refresh = false) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 ${refresh ? '<meta http-equiv="refresh" content="20">' : ''}<title>${escapeHtml(title)}</title>
@@ -51,7 +51,7 @@ button.main{background:#0d1b2a;color:#fff}.warning{border:3px solid #b00020;padd
 small{color:#555}</style></head><body>${body}</body></html>`;
 }
 
-function noStore(res: Response) {
+export function noStore(res: Response) {
   res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
 }
 

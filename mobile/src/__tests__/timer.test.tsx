@@ -11,9 +11,11 @@ jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   getPermissionsAsync: jest.fn(async () => ({ granted: true })),
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
-  scheduleNotificationAsync: jest.fn(async () => 'id'),
-  cancelAllScheduledNotificationsAsync: jest.fn(async () => {}),
+  scheduleNotificationAsync: jest.fn(async (n: any) => { mockScheduled.push({ identifier: String(mockScheduled.length), ...n }); return 'id'; }),
+  getAllScheduledNotificationsAsync: jest.fn(async () => mockScheduled),
+  cancelScheduledNotificationAsync: jest.fn(async (id: string) => { mockScheduled = mockScheduled.filter(n => n.identifier !== id); }),
 }));
+let mockScheduled: any[] = [];
 const notifications = jest.requireMock('expo-notifications');
 
 const PIN = '482913';
@@ -22,6 +24,7 @@ const requests: { path: string; body: any }[] = [];
 
 beforeEach(() => {
   running = null;
+  mockScheduled = [];
   requests.length = 0;
   jest.clearAllMocks();
   setApiToken('token');
@@ -60,7 +63,7 @@ it('starts with the last known place, sets two reminders, and checks in only wit
   expect(screen.getByText('Check in')).toBeTruthy();
   await typePin(PIN);
   await screen.findByRole('button', { name: 'Check in within 30 minutes' });
-  expect(notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalled();
+  expect(mockScheduled).toEqual([]);
 });
 
 it('adds 30 minutes and moves the reminders', async () => {

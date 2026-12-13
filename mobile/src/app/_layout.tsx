@@ -1,3 +1,4 @@
+import * as Notifications from 'expo-notifications';
 import { Stack } from 'expo-router';
 import * as ScreenCapture from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
@@ -7,6 +8,7 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { colors } from '../components/theme';
 import { Body, Button, Screen, Title } from '../components/ui';
+import { openAlert, push } from '../lib/push';
 import { AppLock } from '../state/appLock';
 import { SessionProvider, useSession } from '../state/session';
 
@@ -30,11 +32,25 @@ export default function RootLayout() {
 }
 
 function Navigation() {
-  const { status, retry } = useSession();
+  const { status } = useSession();
   useEffect(() => {
     if (status !== 'loading') void SplashScreen.hideAsync();
   }, [status]);
 
+  return <><Alerts ready={status === 'ready'} /><Screens /></>;
+}
+
+/** Keeps this phone registered for alerts, and opens the one the user tapped. */
+function Alerts({ ready }: { ready: boolean }) {
+  const tapped = Notifications.useLastNotificationResponse();
+  useEffect(() => { if (ready) openAlert(tapped); }, [ready, tapped]);
+  // Tokens can change. Never asks here: only after accepting an invitation.
+  useEffect(() => { if (ready) push.register(false).catch(() => {}); }, [ready]);
+  return null;
+}
+
+function Screens() {
+  const { status, retry } = useSession();
   if (status === 'loading') return null; // the splash screen is still showing
   if (status === 'error') {
     return (
@@ -63,6 +79,7 @@ function Navigation() {
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="contacts" options={{ title: 'Emergency contacts' }} />
           <Stack.Screen name="contact" options={{ title: 'Contact' }} />
+          <Stack.Screen name="join" options={{ title: 'Invitation' }} />
           <Stack.Screen name="timer" options={{ title: 'Safety timer' }} />
           <Stack.Screen name="duress-pin" options={{ title: 'Duress PIN' }} />
           <Stack.Screen name="account" options={{ title: 'Account and security' }} />

@@ -25,6 +25,7 @@
     },
     "plugins": [
       "expo-router",
+      ["expo-notifications", { "color": "#D32F2F" }],
       [
         "expo-secure-store",
         {

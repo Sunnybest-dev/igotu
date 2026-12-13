@@ -77,6 +77,17 @@ router.get('/me', route(async (req: AuthRequest, res) => {
   res.json(presentUser(await db('users').where({ id: req.userId }).first()));
 }));
 
+/** This phone takes push alerts for people who added this user as a contact. null stops them. */
+router.put('/push-token', route(async (req: AuthRequest, res) => {
+  const { token } = parse(z.object({ token: z.string().regex(/^Expo(nent)?PushToken\[[\w-]{10,100}\]$/).nullable() }), req.body);
+  await db.transaction(async trx => {
+    // A phone has one token. If someone else signed in on it before, their alerts must stop arriving here.
+    if (token) await trx('sessions').where({ push_token: token }).whereNot({ id: req.sessionId }).update({ push_token: null });
+    await trx('sessions').where({ id: req.sessionId }).update({ push_token: token });
+  });
+  res.status(204).send();
+}));
+
 router.post('/logout', route(async (req: AuthRequest, res) => {
   await db('sessions').where({ id: req.sessionId }).delete();
   res.status(204).send();
