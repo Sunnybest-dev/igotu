@@ -63,6 +63,7 @@ function Navigation() {
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="contacts" options={{ title: 'Emergency contacts' }} />
           <Stack.Screen name="contact" options={{ title: 'Contact' }} />
+          <Stack.Screen name="timer" options={{ title: 'Safety timer' }} />
           <Stack.Screen name="duress-pin" options={{ title: 'Duress PIN' }} />
           <Stack.Screen name="account" options={{ title: 'Account and security' }} />
         </Stack.Protected>

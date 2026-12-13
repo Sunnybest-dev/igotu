@@ -23,6 +23,8 @@ export interface Position {
 export interface SosInput {
   sosEventId: string; triggerMethod: string; voiceConfidence?: number | null; triggeredAt?: Date; position?: Position;
   silent?: boolean; test?: boolean;
+  /** Set when a safety timer ran out: the time the user meant to check in by. */
+  missedCheckIn?: Date;
 }
 export type Secret = { pin?: string; password?: string };
 export type Answer = 'COMING' | 'CANNOT' | 'CALLED_SERVICES' | 'RECEIVED';
@@ -101,8 +103,11 @@ export async function activateSos(userId: string, input: SosInput) {
       const text = (url: string) => {
         if (test) return `IGOT-U TEST from ${name}. There is NO emergency. Please open this link to confirm you got it: ${url}`;
         const quiet = input.silent ? ' Do not call: a ringing phone may put them at risk.' : '';
-        const place = input.position ? ` Location: ${mapLink(input.position)}` : '';
-        return `EMERGENCY: ${name} triggered an SOS on IGOT-U and may need help.${quiet} Live status: ${url}${place}`;
+        const place = input.position ? ` ${input.missedCheckIn ? 'Last known place' : 'Location'}: ${mapLink(input.position)}` : '';
+        const what = input.missedCheckIn
+          ? `did not check in on IGOT-U by ${input.missedCheckIn.toISOString().slice(11, 16)} UTC as planned`
+          : 'triggered an SOS on IGOT-U';
+        return `EMERGENCY: ${name} ${what} and may need help.${quiet} Live status: ${url}${place}`;
       };
       let left = await smsLeftToday(trx, userId);
 
@@ -216,7 +221,7 @@ async function end(userId: string, id: string, state: EndState) {
   });
 }
 
-async function endUnderDuress(userId: string, id: string, state: EndState) {
+export async function endUnderDuress(userId: string, id: string, state: EndState) {
   const test = (await ownEvent(db, userId, id)).is_test;
   if (test) return end(userId, id, state); // practising with the duress PIN must not scare anyone
   return db.transaction(async trx => {

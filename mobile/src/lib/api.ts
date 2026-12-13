@@ -23,6 +23,11 @@ export interface SosStart {
   latitude?: number; longitude?: number; accuracyMeters?: number | null; batteryPercent?: number | null;
 }
 
+export interface SafetyTimer {
+  id: string; label: string | null; dueAt: string; alertAt: string; state: 'ACTIVE' | 'DONE' | 'ALERTED'; createdAt: string;
+}
+type Place = { latitude: number; longitude: number };
+
 /** The server answered with an error. `message` can be shown to the user. */
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); this.name = 'ApiError'; }
@@ -106,6 +111,12 @@ export const api = {
   sendPositions: (id: string, points: Position[]) => call<null>('POST', `/sos/${id}/locations`, { points }),
   endSos: (id: string, pin: string) => call<{ keepUpdating: boolean }>('POST', `/sos/${id}/resolve`, { pin }),
   endEverySos: (pin: string) => call<null>('POST', '/sos/end-active', { pin }),
+
+  timers: () => call<SafetyTimer[]>('GET', '/timers'),
+  startTimer: (b: { id: string; dueAt: string; label: string | null; position?: Place }) => call<SafetyTimer>('POST', '/timers', b),
+  extendTimer: (id: string, dueAt: string, pin: string, position?: Place) =>
+    call<SafetyTimer>('POST', `/timers/${id}/extend`, { dueAt, pin, position }),
+  finishTimer: (id: string, pin: string) => call<SafetyTimer>('POST', `/timers/${id}/finish`, { pin }),
 
   devices: () => call<Device[]>('GET', '/auth/sessions'),
   signOutDevice: (id: string) => call<null>('DELETE', `/auth/sessions/${id}`),

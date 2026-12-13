@@ -39,8 +39,9 @@ Phone and computer must be on the same Wi-Fi, and Windows Firewall must allow No
 | Ending needs the safety PIN. The duress PIN looks the same on the phone, but the SOS goes on and contacts are warned | `src/lib/sos.ts`, `src/app/duress-pin.tsx` |
 | Silent SOS: no countdown, sound or vibration; hold the button again to see it | `src/lib/sos.ts` |
 | Without internet: one tap opens a text to the contacts in the phone's own app | `src/screens/SosScreen.tsx` |
+| Safety timer: "check in within 1 hour". The phone reminds 10 minutes before and at the time; 5 minutes after it, the server alerts the contacts with the last known place, even if the phone is off. Checking in or adding time needs the PIN; the duress PIN looks the same but alerts quietly | `src/app/timer.tsx`, `src/lib/reminders.ts` |
 
-Not built yet: push notifications, the journey timer, voice and audio evidence. The emergency numbers in
+Not built yet: push notifications to contacts, voice and audio evidence. The emergency numbers in
 `src/lib/emergencyNumbers.ts` must be confirmed with each national authority before launch. Background
 location has only been tested in code, not on a real phone.
 

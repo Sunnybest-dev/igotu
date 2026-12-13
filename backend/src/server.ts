@@ -5,6 +5,7 @@ import app from './index';
 import { kickOutbox } from './jobs/outbox';
 import { deleteExpiredRecordings } from './services/recordings';
 import { deleteOldLocations, repeatUnanswered, reportSilence } from './services/sos';
+import { alertLateTimers } from './services/timers';
 
 // Last line of defence: one unexpected failure must not stop SOS alerts for everyone.
 process.on('unhandledRejection', (err: any) => {
@@ -27,6 +28,7 @@ let watching = false;
 async function watch() {
   if (watching) return;
   watching = true;
+  await alertLateTimers().catch(logFailure('Alerting for late timers'));
   await repeatUnanswered().catch(logFailure('Repeating alerts'));
   await reportSilence().catch(logFailure('Reporting quiet phones'));
   watching = false;

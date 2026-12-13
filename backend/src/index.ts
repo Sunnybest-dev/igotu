@@ -10,6 +10,7 @@ import messagingRouter from './routes/messaging';
 import privacyRouter from './routes/privacyLockdown';
 import recordingsRouter from './routes/recordings';
 import sosRouter from './routes/sos';
+import timersRouter from './routes/timers';
 import trackRouter from './routes/track';
 import voiceRouter from './routes/voice';
 
@@ -34,6 +35,7 @@ app.get('/healthz', route(async (_req, res) => {
 app.use('/t', trackRouter);
 app.use('/v1/sos', sosRouter);
 app.use('/v1/auth', authRouter);
+app.use('/v1/timers', timersRouter);
 app.use('/v1/voice', voiceRouter);
 app.use('/v1/recordings', recordingsRouter);
 app.use('/v1/connections', connectionsRouter);
