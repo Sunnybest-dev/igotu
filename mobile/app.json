@@ -4,7 +4,10 @@
     "slug": "igotu",
     "scheme": "igotu",
     "version": "1.0.0",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -25,7 +28,12 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-notifications", { "color": "#D32F2F" }],
+      [
+        "expo-notifications",
+        {
+          "color": "#D32F2F"
+        }
+      ],
       [
         "expo-secure-store",
         {
@@ -33,7 +41,12 @@
           "faceIDPermission": "Use Face ID to unlock IGOT-U."
         }
       ],
-      ["expo-sqlite", { "useSQLCipher": true }],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
       [
         "expo-location",
         {
@@ -58,6 +71,14 @@
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true
           }
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "If you turn on recording, IGOT-U records sound during an SOS as evidence. Your phone shows that the microphone is on.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": true
         }
       ]
     ]

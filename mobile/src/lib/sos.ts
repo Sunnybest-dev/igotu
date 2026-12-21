@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { AppState, Vibration } from 'react-native';
 import { api, ApiError, OfflineError, Position, setApiToken, SosView } from './api';
 import { location, onPositions } from './location';
+import { evidence } from './evidence';
 import { checkPin } from './pin';
 import { vault } from './vault';
 
@@ -100,6 +101,7 @@ function activate(silent: boolean, test: boolean) {
   set({ ...IDLE, phase: 'active', visible: !silent, sos });
   void remember(sos);
   run(sos);
+  void evidence.onSosStart(sos.id, test);
 }
 
 function run(sos: Sos) {
@@ -268,6 +270,7 @@ function finish(keepUpdating = false) {
   if (!trackedId) waiting = [];
   tracking = false;
   set(IDLE);
+  evidence.onSosEnd();
   void remember(null);
   void location.stop().then(() => { if (trackedId && !state.sos) return location.startWhileOpen(); }).catch(() => {});
 }
@@ -276,6 +279,7 @@ function finish(keepUpdating = false) {
 
 async function restore() {
   const saved = await vault.get('sos').catch(() => null);
+  if (!saved && state.phase === 'idle') void evidence.restore(null); // recordings still waiting to upload
   if (!saved || state.phase !== 'idle') return;
   const token = await vault.get('token');
   if (!token) return;
@@ -284,6 +288,7 @@ async function restore() {
   const sos: Sos = JSON.parse(saved);
   set({ ...IDLE, phase: 'active', visible: !sos.silent, sos });
   run(sos);
+  void evidence.restore(sos.id);
 }
 
 export const sos = {
@@ -291,7 +296,7 @@ export const sos = {
   hide: () => { if (state.sos?.silent) set({ visible: false }); },
   clearNotice: () => set({ notice: null }),
   /** The account was removed from this phone. */
-  reset: () => finish(),
+  reset: () => { finish(); void evidence.reset(); },
   get: () => state,
   subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
 };

@@ -14,6 +14,7 @@ jest.mock('expo-crypto', () => ({
   digestStringAsync: async (_: string, v: string) => jest.requireActual('crypto').createHash('sha256').update(v).digest('hex'),
 }));
 jest.mock('../lib/location', () => jest.requireActual('../testing/fakeLocation'));
+jest.mock('../lib/evidence', () => jest.requireActual('../testing/fakeEvidence'));
 jest.mock('../lib/firstRun', () => ({ clearLeftoversFromOldInstall: async () => {} }));
 jest.mock('../lib/database', () => ({ deleteDatabase: jest.fn(async () => {}), loadContacts: async () => [] }));
 

@@ -18,6 +18,7 @@ jest.mock('expo-crypto', () => {
   };
 });
 jest.mock('../lib/location', () => jest.requireActual('../testing/fakeLocation'));
+jest.mock('../lib/evidence', () => jest.requireActual('../testing/fakeEvidence'));
 jest.mock('expo-sms', () => ({ sendSMSAsync: jest.fn(async () => ({})) }));
 jest.mock('../lib/database', () => ({ loadContacts: async () => [{ id: 'c1', name: 'Mum', phone: '+447700900001' }] }));
 

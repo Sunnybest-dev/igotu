@@ -41,6 +41,7 @@ Phone and computer must be on the same Wi-Fi, and Windows Firewall must allow No
 | Without internet: one tap opens a text to the contacts in the phone's own app | `src/screens/SosScreen.tsx` |
 | Safety timer: "check in within 1 hour". The phone reminds 10 minutes before and at the time; 5 minutes after it, the server alerts the contacts with the last known place, even if the phone is off. Checking in or adding time needs the PIN; the duress PIN looks the same but alerts quietly | `src/app/timer.tsx`, `src/lib/reminders.ts` |
 | App alerts: a contact who has IGOT-U accepts an invitation the user shares, then gets a push as well as each text. Never matched by phone number. Tapping the push opens the live status page | `src/lib/push.ts`, `src/app/join.tsx`, `src/app/contacts.tsx` |
+| Sound recording during an SOS: off until the user turns it on in Account. Always shown on the SOS screen with a red dot, the time and how much is stored. Recorded in 10-second pieces, each uploaded at once with its SHA-256, and deleted from the phone after upload. Stopping needs the safety PIN; the SOS stays on. Never in practice mode and never hidden | `src/lib/evidence.ts`, `src/screens/SosScreen.tsx`, `src/app/recordings.tsx` |
 
 ### Before app alerts work in a real build
 
@@ -48,7 +49,13 @@ Phone and computer must be on the same Wi-Fi, and Windows Firewall must allow No
 2. For Android, add the Firebase (FCM) credentials to the EAS project: `npx eas credentials`. Expo Go cannot receive pushes on Android.
 3. The server sends through Expo's free push service (`PUSH_PROVIDER=expo`, the default in production).
 
-Not built yet: voice and audio evidence. The emergency numbers in
+### Before sound recording works
+
+The server needs private storage for the pieces: an S3 bucket, or an S3-compatible one such as
+Cloudflare R2. Set `RECORDINGS_BUCKET`, `AWS_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`,
+and for R2 also `S3_ENDPOINT`. Without it the phone keeps the pieces and keeps trying.
+
+Not built yet: end-to-end encryption of recordings, and sharing a recording with a person. The emergency numbers in
 `src/lib/emergencyNumbers.ts` must be confirmed with each national authority before launch. Background
 location has only been tested in code, not on a real phone.
 

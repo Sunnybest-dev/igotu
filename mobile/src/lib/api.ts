@@ -9,6 +9,11 @@ export interface Contact {
   /** The IGOT-U account that accepted this contact's invitation; they also get alerts in the app. */
   appUserName?: string | null;
 }
+export interface Recording {
+  recordingId: string; sosEventId: string; createdAt: string; durationSeconds: number | null;
+  uploadStatus: 'PENDING' | 'UPLOADING' | 'COMPLETE'; retentionExpiry: string; pieces?: number;
+}
+export interface RecordingPiece { chunkIndex: number; url: string; sha256: string | null; recordedAt: string | null }
 export interface Invitation { code: string; expiresAt: string; appLink: string; webLink: string }
 export interface Connection { connectionId: string; connectedUserName: string }
 export type ContactInput = Pick<Contact, 'name' | 'phone' | 'relationship'>;
@@ -139,4 +144,12 @@ export const api = {
   connections: () => call<Connection[]>('GET', '/connections'),
   removeConnection: (id: string) => call<null>('DELETE', `/connections/${id}`),
   setPushToken: (token: string | null) => call<null>('PUT', '/auth/push-token', { token }),
+
+  recordings: () => call<Recording[]>('GET', '/recordings'),
+  recording: (id: string) => call<Recording & { chunks: RecordingPiece[] }>('GET', `/recordings/${id}`),
+  startRecording: (sosEventId: string) => call<Recording>('POST', '/recordings', { sosEventId, mediaType: 'AUDIO_ONLY' }),
+  recordingPiece: (id: string, piece: { chunkIndex: number; sizeBytes: number; sha256: string; recordedAt: string }) =>
+    call<{ uploadUrl: string }>('POST', `/recordings/${id}/upload`, piece),
+  completeRecording: (id: string, durationSeconds: number) => call<Recording>('POST', `/recordings/${id}/complete`, { durationSeconds }),
+  deleteRecording: (id: string) => call<null>('DELETE', `/recordings/${id}`),
 };

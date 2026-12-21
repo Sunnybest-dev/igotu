@@ -5,6 +5,8 @@ import { PinPad } from '../components/PinPad';
 import { colors } from '../components/theme';
 import { Body, Button, Card, Field, Heading, Message, Screen } from '../components/ui';
 import { api, Connection, Device, errorMessage, OfflineError } from '../lib/api';
+import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
+import { evidence } from '../lib/evidence';
 import { silentSos } from '../lib/sos';
 import { biometrics } from '../lib/vault';
 import { useSession } from '../state/session';
@@ -18,6 +20,7 @@ export default function Account() {
         <Body muted>{user?.email}</Body>
       </Card>
       <SilentSetting />
+      <RecordSetting />
       <DuressPin />
       <EndEverySos />
       <Circles />
@@ -48,6 +51,43 @@ function SilentSetting() {
           + 'Hold the SOS button again to see or end it. Your phone still shows its own sign that location is in use.'}
       </Body>
       {failed && <Message>This could not be changed. Please try again.</Message>}
+    </Card>
+  );
+}
+
+/** Off until the user turns it on: recording laws differ, and some places need everyone's agreement. */
+function RecordSetting() {
+  const [on, setOn] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => { evidence.autoStart().then(setOn, () => {}); }, []);
+  const change = async (value: boolean) => {
+    setProblem(null);
+    try {
+      if (value) {
+        let permission = await getRecordingPermissionsAsync();
+        if (!permission.granted && permission.canAskAgain) permission = await requestRecordingPermissionsAsync();
+        if (!permission.granted) return setProblem('IGOT-U may not use the microphone. Allow it in Settings first.');
+      }
+      await evidence.setAutoStart(value);
+      setOn(value);
+    } catch {
+      setProblem('This could not be changed. Please try again.');
+    }
+  };
+  return (
+    <Card>
+      <View style={styles.row}>
+        <Text style={styles.label}>Record sound during an SOS</Text>
+        <Switch value={on} onValueChange={v => { void change(v); }} accessibilityLabel="Record sound during an SOS"
+          trackColor={{ true: colors.accent, false: colors.border }} />
+      </View>
+      <Body muted>
+        {'Starts with every SOS, also a silent one. The SOS screen shows that it is recording, and your phone shows that the microphone is on. '
+          + 'Each 10 seconds is uploaded at once and kept for 30 days. You can also start recording with one tap during an SOS.'}
+      </Body>
+      <Body muted>Recording laws differ between countries, and some places require everyone in a conversation to agree. Check the rules where you are.</Body>
+      <Message>{problem}</Message>
+      <Button kind="link" title="Your recordings" onPress={() => router.push('/recordings')} />
     </Card>
   );
 }

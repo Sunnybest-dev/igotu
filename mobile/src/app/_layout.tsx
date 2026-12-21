@@ -79,6 +79,7 @@ function Screens() {
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="contacts" options={{ title: 'Emergency contacts' }} />
           <Stack.Screen name="contact" options={{ title: 'Contact' }} />
+          <Stack.Screen name="recordings" options={{ title: 'Recordings' }} />
           <Stack.Screen name="join" options={{ title: 'Invitation' }} />
           <Stack.Screen name="timer" options={{ title: 'Safety timer' }} />
           <Stack.Screen name="duress-pin" options={{ title: 'Duress PIN' }} />

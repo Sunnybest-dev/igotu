@@ -33,6 +33,14 @@ async function ownRecording(req: AuthRequest) {
   return recording;
 }
 
+/** The owner's recordings, newest first. */
+router.get('/', route(async (req: AuthRequest, res) => {
+  const rows = await db('emergency_recordings as r').where({ 'r.user_id': req.userId }).orderBy('r.created_at', 'desc').limit(200)
+    .select('r.*', db('recording_chunks as c').whereRaw('c.recording_id = r.id').where({ 'c.upload_status': 'COMPLETE' })
+      .count().as('pieces'));
+  res.json(rows.map(r => ({ ...present(r), pieces: Number(r.pieces) })));
+}));
+
 router.post('/', route(async (req: AuthRequest, res) => {
   const body = parse(z.object({
     sosEventId: uuid,
@@ -51,9 +59,12 @@ router.post('/', route(async (req: AuthRequest, res) => {
 }));
 
 router.post('/:id/upload', route(async (req: AuthRequest, res) => {
-  const { chunkIndex, sizeBytes } = parse(z.object({
+  const { chunkIndex, sizeBytes, sha256, recordedAt } = parse(z.object({
     chunkIndex: z.number().int().min(0).max(MAX_CHUNKS - 1),
     sizeBytes: z.number().int().min(1).max(MAX_CHUNK_BYTES),
+    // Taken on the phone before upload: shows later whether the stored piece is still the one recorded.
+    sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+    recordedAt: z.iso.datetime({ offset: true }).transform(v => new Date(v)).optional(),
   }), req.body);
   const recording = await ownRecording(req);
   if (recording.upload_status === 'COMPLETE') throw new HttpError(409, 'This recording is already complete');
@@ -66,12 +77,15 @@ router.post('/:id/upload', route(async (req: AuthRequest, res) => {
   const uploadUrl = await getStorage().uploadUrl(key);
   await db('recording_chunks').insert({
     recording_id: recording.id, chunk_index: chunkIndex, size_bytes: sizeBytes, storage_key: key, upload_status: 'PENDING',
-  }).onConflict(['recording_id', 'chunk_index']).merge({ size_bytes: sizeBytes, storage_key: key, upload_status: 'PENDING' });
+    sha256: sha256 ?? null, recorded_at: recordedAt ?? null,
+  }).onConflict(['recording_id', 'chunk_index'])
+    .merge({ size_bytes: sizeBytes, storage_key: key, upload_status: 'PENDING', sha256: sha256 ?? null, recorded_at: recordedAt ?? null });
   await db('emergency_recordings').where({ id: recording.id }).update({ upload_status: 'UPLOADING' });
   res.json({ chunkIndex, status: 'PENDING', uploadUrl });
 }));
 
 router.post('/:id/complete', route(async (req: AuthRequest, res) => {
+  const { durationSeconds } = parse(z.object({ durationSeconds: z.number().int().min(0).max(7 * 86400).optional() }), req.body ?? {});
   const recording = await ownRecording(req);
   if (recording.upload_status === 'COMPLETE') return res.json(present(recording));
   const chunks = await db('recording_chunks').where({ recording_id: recording.id }).orderBy('chunk_index');
@@ -93,7 +107,7 @@ router.post('/:id/complete', route(async (req: AuthRequest, res) => {
   }
 
   const [updated] = await db('emergency_recordings').where({ id: recording.id }).update({
-    ended_at: new Date(), upload_status: 'COMPLETE',
+    ended_at: new Date(), upload_status: 'COMPLETE', duration_seconds: durationSeconds ?? null,
     file_size_bytes: chunks.reduce((sum, c) => sum + Number(c.size_bytes), 0),
     storage_location: `recordings/${recording.user_id}/${recording.id}/`,
   }).returning('*');
@@ -114,7 +128,8 @@ router.get('/:id', route(async (req: AuthRequest, res) => {
   res.json({
     ...present(recording),
     chunks: chunks.length === 0 ? [] : await Promise.all(chunks.map(async c => ({
-      chunkIndex: c.chunk_index, sizeBytes: Number(c.size_bytes), url: await getStorage().downloadUrl(c.storage_key),
+      chunkIndex: c.chunk_index, sizeBytes: Number(c.size_bytes), sha256: c.sha256, recordedAt: c.recorded_at,
+      url: await getStorage().downloadUrl(c.storage_key),
     }))),
   });
 }));

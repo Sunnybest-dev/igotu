@@ -7,6 +7,7 @@ import { Body, Button, Card, Heading, Message, Screen, Title } from '../componen
 import { Contact, Delivery, errorMessage, Position, SosAnswer } from '../lib/api';
 import { loadContacts } from '../lib/database';
 import { emergencyNumber } from '../lib/emergencyNumbers';
+import { evidence, useEvidence } from '../lib/evidence';
 import { location } from '../lib/location';
 import { sos as engine, SosState, useSos } from '../lib/sos';
 
@@ -75,10 +76,12 @@ function people(view: SosState['view']): Person[] {
 function Active({ state }: { state: SosState }) {
   const { sos, view, offline, located, position } = state;
   const [ending, setEnding] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const list = people(view);
   const reachedNobody = view !== null && list.every(p => p.failed);
   if (!sos) return null;
   if (ending) return <End test={sos.test} onBack={() => setEnding(false)} />;
+  if (stopping) return <StopRecording onDone={() => setStopping(false)} />;
 
   return (
     <Screen>
@@ -104,6 +107,7 @@ function Active({ state }: { state: SosState }) {
         </Card>
       )}
 
+      {!sos.test && <Recording sosId={sos.id} onStop={() => setStopping(true)} />}
       {!sos.test && (
         <>
           <CallServices position={position} />
@@ -165,6 +169,65 @@ function TextFromPhone({ position }: { position: Position | null }) {
   );
 }
 
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+/** Always in view while recording: the sign, the time, and how much is safely stored. */
+function Recording({ sosId, onStop }: { sosId: string; onStop: () => void }) {
+  const rec = useEvidence();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!rec.recording) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [rec.recording]);
+  const waiting = rec.recorded - rec.uploaded;
+  const stored = rec.recorded === 0 ? null
+    : waiting === 0 ? `All ${rec.recorded} pieces stored safely.` : `${rec.uploaded} of ${rec.recorded} pieces stored, ${waiting} waiting to upload.`;
+  return (
+    <Card>
+      {rec.recording ? (
+        <>
+          <View style={styles.recording} accessible accessibilityLabel={`Recording sound, ${clock((now - (rec.startedAt ?? now)) / 1000)}`}>
+            <View style={styles.dot} />
+            <Text style={styles.name}>Recording sound {clock(Math.max(0, now - (rec.startedAt ?? now)) / 1000)}</Text>
+          </View>
+          {stored && <Body muted>{stored}</Body>}
+          <Button kind="secondary" title="Stop recording" onPress={onStop} />
+        </>
+      ) : (
+        <>
+          <Heading>Sound recording</Heading>
+          {rec.problem && <Message tone="warning">{rec.problem}</Message>}
+          {stored && <Body muted>{stored}</Body>}
+          <Body muted>Records sound as evidence. Your phone shows that the microphone is on.</Body>
+          <Button kind="secondary" title="Record sound" onPress={() => { void evidence.start(sosId); }} />
+        </>
+      )}
+    </Card>
+  );
+}
+
+function StopRecording({ onDone }: { onDone: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const onPin = useCallback(async (pin: string) => {
+    setBusy(true);
+    const problem = await evidence.stop(pin);
+    setBusy(false);
+    if (problem) setError(`${problem} Still recording.`);
+    else onDone();
+  }, [onDone]);
+  return (
+    <Screen>
+      <Title>Stop recording</Title>
+      <Body muted>Enter your safety PIN. The SOS stays on.</Body>
+      <Message>{error}</Message>
+      <PinPad onComplete={onPin} disabled={busy} />
+      <Button kind="link" title="Back" onPress={onDone} disabled={busy} />
+    </Screen>
+  );
+}
+
 function End({ test, onBack }: { test: boolean; onBack: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -193,6 +256,8 @@ const styles = StyleSheet.create({
   countdown: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.m },
   number: { color: colors.text, fontSize: 120, fontWeight: '800' },
   on: { backgroundColor: colors.sos, borderRadius: 14, padding: spacing.m },
+  recording: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  dot: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.sos },
   person: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.m, paddingVertical: 6 },
   name: { color: colors.text, fontSize: 18, flexShrink: 1 },
   status: { fontSize: 16, flexShrink: 1, textAlign: 'right' },

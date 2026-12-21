@@ -18,7 +18,7 @@ const biometricOptions: SecureStore.SecureStoreOptions = {
   authenticationPrompt: 'Unlock IGOT-U',
 };
 
-const keys = ['token', 'user', 'pin', 'databaseKey', 'biometricEnabled', 'sos', 'silentSos'] as const;
+const keys = ['token', 'user', 'pin', 'databaseKey', 'biometricEnabled', 'sos', 'silentSos', 'recordAudio', 'evidence'] as const;
 export type VaultKey = (typeof keys)[number];
 const BIOMETRIC_KEY = 'biometricUnlock';
 
