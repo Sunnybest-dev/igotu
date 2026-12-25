@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
+import com.igotu.R
 import com.igotu.databinding.FragmentSignInBinding
 import kotlinx.coroutines.launch
 
@@ -25,12 +26,12 @@ class SignInFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.btnSignIn.setOnClickListener { attemptSignIn() }
-        binding.btnGoogleSignIn.setOnClickListener {
-            Toast.makeText(requireContext(), "Google Sign-In coming soon", Toast.LENGTH_SHORT).show()
-        }
-        binding.tvForgotPassword.setOnClickListener {
-            Toast.makeText(requireContext(), "Password reset coming soon", Toast.LENGTH_SHORT).show()
-        }
+
+        // Google Sign-In — hidden until implemented
+        binding.btnGoogleSignIn.visibility = View.GONE
+
+        // Forgot password — hidden until implemented
+        binding.tvForgotPassword.visibility = View.GONE
 
         viewLifecycleOwner.lifecycleScope.launch {
             authViewModel.state.collect { state ->
@@ -42,7 +43,8 @@ class SignInFragment : Fragment() {
                     }
                     is AuthState.Error -> {
                         setLoading(false)
-                        Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
+                        binding.tilSignInEmail.error = null
+                        binding.tilSignInPassword.error = state.message
                         authViewModel.resetState()
                     }
                     else -> setLoading(false)
@@ -54,8 +56,10 @@ class SignInFragment : Fragment() {
     private fun attemptSignIn() {
         val email    = binding.tilSignInEmail.editText?.text?.toString().orEmpty().trim()
         val password = binding.tilSignInPassword.editText?.text?.toString().orEmpty()
-        if (email.isEmpty())    { binding.tilSignInEmail.error = "Required"; return }
-        if (password.isEmpty()) { binding.tilSignInPassword.error = "Required"; return }
+        var valid = true
+        if (email.isEmpty())    { binding.tilSignInEmail.error = "Required"; valid = false }
+        if (password.isEmpty()) { binding.tilSignInPassword.error = "Required"; valid = false }
+        if (!valid) return
         binding.tilSignInEmail.error = null
         binding.tilSignInPassword.error = null
         authViewModel.login(email, password)
@@ -63,12 +67,16 @@ class SignInFragment : Fragment() {
 
     private fun setLoading(loading: Boolean) {
         binding.btnSignIn.isEnabled = !loading
-        binding.btnSignIn.text = if (loading) "Signing in…" else getString(com.igotu.R.string.sign_in)
+        binding.btnSignIn.text = if (loading) "Signing in…" else getString(R.string.sign_in)
+        binding.tilSignInEmail.isEnabled = !loading
+        binding.tilSignInPassword.isEnabled = !loading
     }
 
     private fun navigateToMain() {
-        startActivity(Intent(requireContext(), MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        startActivity(
+            Intent(requireContext(), MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
     }
 
     override fun onDestroyView() { super.onDestroyView(); _binding = null }

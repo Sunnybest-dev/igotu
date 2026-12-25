@@ -5,10 +5,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
+import com.igotu.R
 import com.igotu.databinding.FragmentSignUpBinding
 import kotlinx.coroutines.launch
 
@@ -25,9 +25,9 @@ class SignUpFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.btnSignUp.setOnClickListener { attemptSignUp() }
-        binding.btnGoogleSignUp.setOnClickListener {
-            Toast.makeText(requireContext(), "Google Sign-Up coming soon", Toast.LENGTH_SHORT).show()
-        }
+
+        // Google Sign-Up — hidden until implemented
+        binding.btnGoogleSignUp.visibility = View.GONE
 
         viewLifecycleOwner.lifecycleScope.launch {
             authViewModel.state.collect { state ->
@@ -39,7 +39,7 @@ class SignUpFragment : Fragment() {
                     }
                     is AuthState.Error -> {
                         setLoading(false)
-                        Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
+                        binding.tilSignUpEmail.error = state.message
                         authViewModel.resetState()
                     }
                     else -> setLoading(false)
@@ -55,9 +55,9 @@ class SignUpFragment : Fragment() {
         val confirm  = binding.tilSignUpConfirm.editText?.text?.toString().orEmpty()
 
         var valid = true
-        if (name.isEmpty())      { binding.tilSignUpName.error = "Required";                valid = false }
-        if (email.isEmpty())     { binding.tilSignUpEmail.error = "Required";               valid = false }
-        if (password.length < 8) { binding.tilSignUpPassword.error = "Min 8 characters";   valid = false }
+        if (name.isEmpty())      { binding.tilSignUpName.error = "Required";                  valid = false }
+        if (email.isEmpty())     { binding.tilSignUpEmail.error = "Required";                 valid = false }
+        if (password.length < 8) { binding.tilSignUpPassword.error = "Min 8 characters";     valid = false }
         if (confirm != password) { binding.tilSignUpConfirm.error = "Passwords don't match"; valid = false }
         if (!valid) return
 
@@ -70,12 +70,18 @@ class SignUpFragment : Fragment() {
 
     private fun setLoading(loading: Boolean) {
         binding.btnSignUp.isEnabled = !loading
-        binding.btnSignUp.text = if (loading) "Creating account…" else getString(com.igotu.R.string.sign_up)
+        binding.btnSignUp.text = if (loading) "Creating account…" else getString(R.string.sign_up)
+        binding.tilSignUpName.isEnabled = !loading
+        binding.tilSignUpEmail.isEnabled = !loading
+        binding.tilSignUpPassword.isEnabled = !loading
+        binding.tilSignUpConfirm.isEnabled = !loading
     }
 
     private fun navigateToMain() {
-        startActivity(Intent(requireContext(), MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        startActivity(
+            Intent(requireContext(), MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
     }
 
     override fun onDestroyView() { super.onDestroyView(); _binding = null }

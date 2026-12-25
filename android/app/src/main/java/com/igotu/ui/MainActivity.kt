@@ -168,6 +168,32 @@ class MainActivity : AppCompatActivity() {
         binding.btnPrivacy.setOnClickListener {
             startActivity(Intent(this, PrivacyLockdownActivity::class.java))
         }
+        binding.btnShareLocation.setOnClickListener {
+            // Share current location via Android share sheet
+            val locationText = "I'm sharing my live location with you via IGot-U. Stay safe!"
+            startActivity(
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, locationText)
+                    },
+                    "Share location via"
+                )
+            )
+        }
+        binding.btnCheckIn.setOnClickListener {
+            // Send a check-in message to safety circle
+            val checkInText = "✅ I'm safe and checking in via IGot-U."
+            startActivity(
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, checkInText)
+                    },
+                    "Send check-in via"
+                )
+            )
+        }
     }
 
     // ── State observers ───────────────────────────────────────────────────

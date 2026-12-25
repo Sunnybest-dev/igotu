@@ -6,6 +6,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import com.igotu.R
 import com.igotu.databinding.ActivityPrivacyLockdownBinding
 import com.igotu.privacy.PrivacyLockdownManager
 import com.igotu.privacy.PrivacyLockdownSettings
@@ -59,7 +60,7 @@ class PrivacyLockdownActivity : AppCompatActivity() {
         }
         binding.tvLockdownStatus.text = if (settings.isCurrentlyActive) "● ACTIVE" else "● INACTIVE"
         binding.tvLockdownStatus.setTextColor(
-            getColor(if (settings.isCurrentlyActive) android.R.color.holo_green_dark else android.R.color.darker_gray)
+            getColor(if (settings.isCurrentlyActive) R.color.safe_green else R.color.text_hint)
         )
         binding.cbHideNotifications.isChecked = settings.hideSensitiveNotifications
         binding.cbProtectContent.isChecked = settings.protectIgotuContent
@@ -78,9 +79,8 @@ class PrivacyLockdownViewModel @Inject constructor(
 
     fun activate() {
         viewModelScope.launch {
-            val result = manager.activate()
+            manager.activate()
             _settings.value = settingsStore.load()
-            // Expose result.actions to UI so limitations are shown honestly
         }
     }
 

@@ -32,13 +32,11 @@ class EmergencyStatusActivity : AppCompatActivity() {
         binding = ActivityEmergencyStatusBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Slide card up on enter
         binding.cardStatus.startAnimation(
             AnimationUtils.loadAnimation(this, R.anim.slide_in_bottom)
         )
 
         val eventId = intent.getStringExtra("event_id") ?: run { finish(); return }
-
         binding.btnCancel.setOnClickListener { viewModel.cancel(eventId) }
 
         lifecycleScope.launch {
@@ -53,30 +51,24 @@ class EmergencyStatusActivity : AppCompatActivity() {
         binding.tvEventId.text = "Event #${event.id.take(8)}"
         binding.tvShareUrl.text = event.shareUrl ?: "Generating…"
 
-        val recordingText = when (event.recordingState) {
-            RecordingState.ACTIVE    -> "RECORDING"
-            RecordingState.UPLOADING -> "UPLOADING"
-            RecordingState.COMPLETE  -> "SAVED"
-            RecordingState.FAILED    -> "FAILED"
-            RecordingState.STARTING  -> "STARTING"
-            else                     -> "IDLE"
+        val (recordingText, recordingColor) = when (event.recordingState) {
+            RecordingState.ACTIVE    -> "RECORDING" to R.color.sos_red
+            RecordingState.UPLOADING -> "UPLOADING" to R.color.cyan
+            RecordingState.COMPLETE  -> "SAVED"     to R.color.safe_green
+            RecordingState.FAILED    -> "FAILED"    to R.color.error
+            RecordingState.STARTING  -> "STARTING"  to R.color.cyan
+            else                     -> "IDLE"      to R.color.text_hint
         }
         binding.tvRecordingStatus.text = recordingText
-        binding.tvRecordingStatus.setTextColor(
-            getColor(
-                when (event.recordingState) {
-                    RecordingState.ACTIVE -> android.R.color.holo_red_light
-                    RecordingState.FAILED -> android.R.color.holo_orange_light
-                    else                  -> android.R.color.holo_blue_light
-                }
-            )
-        )
+        binding.tvRecordingStatus.setTextColor(getColor(recordingColor))
 
         val notified = event.contactsNotified.size
         binding.tvContactsStatus.text = if (notified > 0) "NOTIFIED ($notified)" else "PENDING"
         binding.tvContactsStatus.setTextColor(
-            getColor(if (notified > 0) android.R.color.holo_green_dark else android.R.color.holo_orange_light)
+            getColor(if (notified > 0) R.color.safe_green else R.color.text_hint)
         )
+
+        binding.tvLocationStatus.setTextColor(getColor(R.color.safe_green))
     }
 }
 

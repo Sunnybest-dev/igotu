@@ -39,29 +39,38 @@ class EmergencyContactsViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
+    private val _loading = MutableStateFlow(false)
+    val loading: StateFlow<Boolean> = _loading
+
     init { load() }
 
     fun load() {
         viewModelScope.launch {
+            _loading.value = true
             repository.getContacts()
                 .onSuccess { _contacts.value = it }
-                .onFailure { _error.value = it.message }
+                .onFailure { _error.value = "Could not load contacts. Check your connection." }
+            _loading.value = false
         }
     }
 
     fun add(contact: EmergencyContact) {
         viewModelScope.launch {
+            _loading.value = true
             repository.addContact(contact)
                 .onSuccess { load() }
                 .onFailure { _error.value = it.message }
+            _loading.value = false
         }
     }
 
     fun update(contact: EmergencyContact) {
         viewModelScope.launch {
+            _loading.value = true
             repository.updateContact(contact)
                 .onSuccess { load() }
                 .onFailure { _error.value = it.message }
+            _loading.value = false
         }
     }
 
@@ -138,8 +147,15 @@ class EmergencyContactsActivity : AppCompatActivity() {
             }
         }
         lifecycleScope.launch {
+            viewModel.loading.collect { loading ->
+                binding.fabAddContact.isEnabled = !loading
+            }
+        }
+        lifecycleScope.launch {
             viewModel.error.collect { err ->
-                err?.let { Toast.makeText(this@EmergencyContactsActivity, it, Toast.LENGTH_LONG).show() }
+                err?.let {
+                    Toast.makeText(this@EmergencyContactsActivity, it, Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
