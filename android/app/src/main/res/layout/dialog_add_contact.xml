@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/navy_light">
+    android:background="@color/bg_card">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -20,6 +20,7 @@
             android:textColor="@color/text_primary"
             android:textSize="18sp"
             android:textStyle="bold"
+            android:fontFamily="sans-serif-black"
             android:layout_marginBottom="20dp" />
 
         <com.google.android.material.textfield.TextInputLayout
@@ -81,52 +82,59 @@
                 android:textColor="@color/text_primary" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Notify via -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Notify via during SOS"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:layout_marginBottom="8dp"
+            android:text="NOTIFY VIA DURING SOS"
+            android:textColor="@color/text_hint"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.14" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:background="@drawable/bg_action_card"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="4dp">
 
             <CheckBox
                 android:id="@+id/cbSms"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
                 android:text="SMS"
                 android:textColor="@color/text_primary"
                 android:checked="true"
-                android:layout_marginEnd="16dp" />
+                android:layout_marginEnd="20dp" />
 
             <CheckBox
                 android:id="@+id/cbWhatsapp"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
                 android:text="WhatsApp"
                 android:textColor="@color/text_primary"
-                android:layout_marginEnd="16dp" />
+                android:layout_marginEnd="20dp" />
 
             <CheckBox
                 android:id="@+id/cbEmail"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
                 android:text="Email"
                 android:textColor="@color/text_primary" />
         </LinearLayout>
 
-        <!-- WhatsApp note -->
         <TextView
             android:id="@+id/tvWhatsappNote"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="WhatsApp will open on your phone for you to confirm sending. Requires WhatsApp installed and the contact&#39;s number saved."
+            android:layout_marginTop="8dp"
+            android:text="WhatsApp will open on your phone for you to confirm sending."
             android:textColor="@color/text_hint"
             android:textSize="11sp"
             android:lineSpacingMultiplier="1.4"
@@ -136,7 +144,7 @@
             android:id="@+id/btnSaveContact"
             style="@style/Widget.IgotU.Button.Primary"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="56dp"
             android:layout_marginTop="24dp"
             android:text="Save Contact" />
 

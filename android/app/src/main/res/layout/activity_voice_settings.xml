@@ -4,52 +4,54 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/navy">
+    android:background="@color/bg_deep">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="32dp">
+        android:paddingBottom="40dp">
 
         <!-- Toolbar -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="64dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="8dp"
-            android:background="@color/navy_light">
+            android:paddingHorizontal="12dp"
+            android:paddingTop="8dp">
 
             <ImageButton
                 android:id="@+id/btnBack"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@drawable/bg_action_card"
                 android:src="@android:drawable/ic_menu_revert"
-                android:tint="@color/text_secondary" />
+                android:tint="@color/text_secondary"
+                android:padding="8dp" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="14dp"
                 android:text="Voice Trigger"
                 android:textColor="@color/text_primary"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-black" />
         </LinearLayout>
 
-        <!-- Enable row -->
+        <!-- Enable toggle card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="72dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingHorizontal="20dp"
-            android:background="@color/card_bg"
-            android:layout_marginTop="16dp"
-            android:layout_marginHorizontal="16dp">
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_action_card">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -85,33 +87,32 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginTop="28dp"
+            android:layout_marginBottom="10dp"
             android:text="SENSITIVITY"
             android:textColor="@color/text_hint"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold"
-            android:letterSpacing="0.12" />
+            android:letterSpacing="0.16" />
 
-        <androidx.cardview.widget.CardView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:orientation="vertical"
             android:layout_marginHorizontal="16dp"
-            app:cardBackgroundColor="@color/card_bg"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="0dp">
+            android:background="@drawable/bg_action_card"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="4dp">
 
             <RadioGroup
                 android:id="@+id/rgSensitivity"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="20dp"
-                android:paddingVertical="8dp">
+                android:layout_height="wrap_content">
 
                 <RadioButton
                     android:id="@+id/rbLow"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:gravity="center_vertical"
                     android:text="Low — fewer false triggers"
                     android:textColor="@color/text_secondary"
@@ -122,7 +123,7 @@
                 <RadioButton
                     android:id="@+id/rbMedium"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:gravity="center_vertical"
                     android:text="Medium (recommended)"
                     android:textColor="@color/text_secondary"
@@ -133,46 +134,45 @@
                 <RadioButton
                     android:id="@+id/rbHigh"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:gravity="center_vertical"
                     android:text="High — most responsive"
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
             </RadioGroup>
-        </androidx.cardview.widget.CardView>
+        </LinearLayout>
 
         <!-- Section label -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginTop="28dp"
+            android:layout_marginBottom="10dp"
             android:text="ACTIVATION MODE"
             android:textColor="@color/text_hint"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold"
-            android:letterSpacing="0.12" />
+            android:letterSpacing="0.16" />
 
-        <androidx.cardview.widget.CardView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:orientation="vertical"
             android:layout_marginHorizontal="16dp"
-            app:cardBackgroundColor="@color/card_bg"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="0dp">
+            android:background="@drawable/bg_action_card"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="4dp">
 
             <RadioGroup
                 android:id="@+id/rgActivationMode"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="20dp"
-                android:paddingVertical="8dp">
+                android:layout_height="wrap_content">
 
                 <RadioButton
                     android:id="@+id/rbCountdown"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:gravity="center_vertical"
                     android:text="Countdown — cancel window before SOS"
                     android:textColor="@color/text_secondary"
@@ -183,34 +183,52 @@
                 <RadioButton
                     android:id="@+id/rbImmediate"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:gravity="center_vertical"
                     android:text="Immediate — triggers instantly"
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
             </RadioGroup>
-        </androidx.cardview.widget.CardView>
+        </LinearLayout>
 
         <!-- Enroll button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnEnrollVoice"
             style="@style/Widget.IgotU.Button.Primary"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="56dp"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="32dp"
             android:text="Enroll Voice Profile" />
 
         <!-- Disclaimer -->
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
+            android:orientation="horizontal"
+            android:gravity="top"
+            android:layout_marginHorizontal="16dp"
             android:layout_marginTop="16dp"
-            android:text="A persistent notification is required while voice listening is active. Voice recognition is not a guaranteed identity mechanism."
-            android:textColor="@color/text_hint"
-            android:textSize="12sp"
-            android:lineSpacingMultiplier="1.5" />
+            android:padding="14dp"
+            android:background="@drawable/bg_action_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⚠"
+                android:textSize="14sp"
+                android:textColor="@color/text_hint"
+                android:layout_marginEnd="10dp" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="A persistent notification is required while voice listening is active. Voice recognition is not a guaranteed identity mechanism."
+                android:textColor="@color/text_hint"
+                android:textSize="12sp"
+                android:lineSpacingMultiplier="1.5" />
+        </LinearLayout>
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
