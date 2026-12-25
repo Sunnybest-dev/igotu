@@ -4,56 +4,57 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/navy">
+    android:background="@color/bg_deep">
 
-    <!-- Logo + wordmark -->
-    <ImageView
-        android:id="@+id/ivLandingLogo"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginTop="24dp"
-        android:layout_marginStart="24dp"
-        android:src="@drawable/ic_launcher_foreground"
+    <!-- Full screen background glow bloom (top) -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="360dp"
+        android:background="#1A00D4FF"
+        android:alpha="0.6"
+        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- Top wordmark -->
     <TextView
         android:id="@+id/tvLandingWordmark"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:text="IGot-U"
+        android:layout_marginTop="52dp"
+        android:text="IGOT-U"
         android:textColor="@color/cyan"
-        android:textSize="20sp"
+        android:textSize="16sp"
         android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@id/ivLandingLogo"
-        app:layout_constraintStart_toEndOf="@id/ivLandingLogo"
-        app:layout_constraintTop_toTopOf="@id/ivLandingLogo" />
+        android:letterSpacing="0.20"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Feature ViewPager (top 55% of screen) -->
+    <!-- Feature ViewPager — top hero area -->
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/vpFeatures"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginTop="16dp"
-        app:layout_constraintTop_toBottomOf="@id/ivLandingLogo"
+        app:layout_constraintTop_toBottomOf="@id/tvLandingWordmark"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toTopOf="@id/dotsIndicator"
-        app:layout_constraintHeight_percent="0.48" />
+        app:layout_constraintHeight_percent="0.40" />
 
     <!-- Dot indicator -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/dotsIndicator"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="24dp"
         app:tabBackground="@drawable/dot_selector"
         app:tabGravity="center"
         app:tabIndicatorHeight="0dp"
         app:tabMinWidth="0dp"
-        app:tabPaddingStart="6dp"
-        app:tabPaddingEnd="6dp"
+        app:tabPaddingStart="5dp"
+        app:tabPaddingEnd="5dp"
         app:layout_constraintBottom_toTopOf="@id/tvLandingHeadline"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
@@ -63,14 +64,15 @@
         android:id="@+id/tvLandingHeadline"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="32dp"
+        android:layout_marginHorizontal="28dp"
         android:layout_marginBottom="12dp"
         android:gravity="center"
         android:text="@string/landing_headline"
         android:textColor="@color/text_primary"
-        android:textSize="30sp"
+        android:textSize="32sp"
         android:textStyle="bold"
-        android:lineSpacingMultiplier="1.2"
+        android:fontFamily="sans-serif-black"
+        android:lineSpacingMultiplier="1.15"
         app:layout_constraintBottom_toTopOf="@id/tvLandingSub"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
@@ -86,7 +88,7 @@
         android:text="@string/landing_sub"
         android:textColor="@color/text_secondary"
         android:textSize="15sp"
-        android:lineSpacingMultiplier="1.4"
+        android:lineSpacingMultiplier="1.5"
         app:layout_constraintBottom_toTopOf="@id/btnGetStarted"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
@@ -96,11 +98,12 @@
         android:id="@+id/btnGetStarted"
         style="@style/Widget.IgotU.Button.Primary"
         android:layout_width="0dp"
-        android:layout_height="52dp"
-        android:layout_marginHorizontal="32dp"
-        android:layout_marginBottom="12dp"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="28dp"
+        android:layout_marginBottom="14dp"
         android:text="@string/landing_get_started"
         android:textSize="16sp"
+        android:textStyle="bold"
         app:layout_constraintBottom_toTopOf="@id/tvSignIn"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
@@ -110,7 +113,7 @@
         android:id="@+id/tvSignIn"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="32dp"
+        android:layout_marginBottom="36dp"
         android:text="@string/landing_sign_in"
         android:textColor="@color/text_secondary"
         android:textSize="14sp"

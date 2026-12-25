@@ -4,27 +4,38 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/navy">
+    android:background="@color/bg_deep">
+
+    <!-- Top cyan glow -->
+    <View
+        android:layout_width="280dp"
+        android:layout_height="280dp"
+        android:background="#1500D4FF"
+        android:alpha="0.8"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- Back arrow -->
     <ImageButton
         android:id="@+id/btnAuthBack"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginStart="16dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginTop="48dp"
+        android:layout_marginStart="20dp"
+        android:background="@drawable/bg_action_card"
         android:src="@android:drawable/ic_menu_revert"
         android:tint="@color/text_secondary"
+        android:padding="10dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Logo -->
     <ImageView
         android:id="@+id/ivAuthLogo"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_marginTop="56dp"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginTop="48dp"
         android:src="@drawable/ic_launcher_foreground"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -34,23 +45,37 @@
         android:id="@+id/tvAuthWordmark"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="IGot-U"
-        android:textColor="@color/cyan"
-        android:textSize="22sp"
+        android:layout_marginTop="6dp"
+        android:text="IGOT-U"
+        android:textColor="@color/text_primary"
+        android:textSize="24sp"
         android:textStyle="bold"
+        android:letterSpacing="0.14"
+        android:fontFamily="sans-serif-black"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/ivAuthLogo" />
+
+    <TextView
+        android:id="@+id/tvAuthSub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Your personal safety network"
+        android:textColor="@color/text_hint"
+        android:textSize="13sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvAuthWordmark" />
 
     <!-- Tab layout -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabAuth"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="32dp"
+        android:layout_height="48dp"
+        android:layout_marginHorizontal="28dp"
         android:layout_marginTop="24dp"
-        android:background="@color/navy_light"
+        android:background="@drawable/bg_action_card"
         app:tabSelectedTextColor="@color/cyan"
         app:tabTextColor="@color/text_hint"
         app:tabIndicatorColor="@color/cyan"
@@ -59,7 +84,7 @@
         app:tabGravity="fill"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvAuthWordmark">
+        app:layout_constraintTop_toBottomOf="@id/tvAuthSub">
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
@@ -72,7 +97,7 @@
             android:text="@string/sign_up" />
     </com.google.android.material.tabs.TabLayout>
 
-    <!-- ViewPager for sign in / sign up -->
+    <!-- ViewPager -->
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/vpAuth"
         android:layout_width="0dp"

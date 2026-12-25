@@ -4,28 +4,43 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="32dp">
+    android:paddingHorizontal="32dp"
+    android:paddingBottom="16dp">
+
+    <!-- Glow behind icon -->
+    <View
+        android:id="@+id/viewIconGlow"
+        android:layout_width="140dp"
+        android:layout_height="140dp"
+        android:background="@drawable/bg_sos_glow"
+        android:alpha="0.4"
+        app:layout_constraintBottom_toBottomOf="@id/ivFeatureIcon"
+        app:layout_constraintEnd_toEndOf="@id/ivFeatureIcon"
+        app:layout_constraintStart_toStartOf="@id/ivFeatureIcon"
+        app:layout_constraintTop_toTopOf="@id/ivFeatureIcon" />
 
     <ImageView
         android:id="@+id/ivFeatureIcon"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
         android:src="@drawable/ic_launcher_foreground"
         app:layout_constraintBottom_toTopOf="@id/tvFeatureTitle"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_chainStyle="packed"
-        app:layout_constraintVertical_bias="0.45" />
+        app:layout_constraintVertical_bias="0.42" />
 
     <TextView
         android:id="@+id/tvFeatureTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:textColor="@color/cyan"
-        android:textSize="22sp"
+        android:layout_marginTop="24dp"
+        android:textColor="@color/text_primary"
+        android:textSize="24sp"
         android:textStyle="bold"
+        android:fontFamily="sans-serif-black"
+        android:gravity="center"
         app:layout_constraintBottom_toTopOf="@id/tvFeatureDesc"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -39,7 +54,7 @@
         android:gravity="center"
         android:textColor="@color/text_secondary"
         android:textSize="15sp"
-        android:lineSpacingMultiplier="1.4"
+        android:lineSpacingMultiplier="1.5"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvFeatureTitle" />

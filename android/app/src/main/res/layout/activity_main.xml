@@ -4,77 +4,74 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/navy"
+    android:background="@color/bg_deep"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="32dp">
+        android:paddingBottom="40dp">
 
-        <!-- ── Top bar ─────────────────────────────────────────────────── -->
+        <!-- ── Top bar ──────────────────────────────────────────────────── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingHorizontal="20dp"
-            android:background="@color/navy">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:src="@drawable/ic_launcher_foreground" />
+            android:paddingTop="8dp">
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
-                android:text="IGot-U"
-                android:textColor="@color/cyan"
-                android:textSize="19sp"
+                android:text="IGOT-U"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.04" />
+                android:letterSpacing="0.12"
+                android:fontFamily="sans-serif-black" />
 
             <!-- Voice status pill -->
             <TextView
                 android:id="@+id/tvVoiceStatus"
                 android:layout_width="wrap_content"
-                android:layout_height="28dp"
+                android:layout_height="30dp"
                 android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="● INACTIVE"
-                android:textColor="@color/grey"
-                android:textSize="11sp"
+                android:paddingHorizontal="14dp"
+                android:text="● VOICE OFF"
+                android:textColor="@color/text_hint"
+                android:textSize="10sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.06"
+                android:letterSpacing="0.08"
                 android:background="@drawable/bg_status_pill" />
         </LinearLayout>
 
-        <!-- ── Safety status banner ───────────────────────────────────── -->
+        <!-- ── Safety status card ───────────────────────────────────────── -->
         <LinearLayout
             android:id="@+id/layoutSafetyBanner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="12dp"
-            android:background="@color/navy_light">
+            android:marginHorizontal="20dp"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="4dp"
+            android:padding="16dp"
+            android:background="@drawable/bg_action_card">
 
             <View
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:background="@drawable/bg_avatar"
-                android:id="@+id/viewStatusDot" />
+                android:id="@+id/viewStatusDot"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:background="@drawable/bg_avatar" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="12dp"
                 android:text="Safety Status"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
@@ -84,90 +81,117 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="14dp"
-                android:paddingVertical="5dp"
+                android:paddingVertical="6dp"
                 android:text="● SAFE"
-                android:textColor="@color/green"
-                android:textSize="12sp"
+                android:textColor="@color/safe_green"
+                android:textSize="11sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.06"
+                android:letterSpacing="0.08"
                 android:background="@drawable/bg_status_pill" />
         </LinearLayout>
 
-        <!-- ── SOS section ────────────────────────────────────────────── -->
+        <!-- ── SOS section ──────────────────────────────────────────────── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center_horizontal"
-            android:paddingTop="36dp"
+            android:paddingTop="40dp"
             android:paddingBottom="8dp">
 
-            <!-- Pulse halo behind button -->
+            <!-- 3-ring pulse halo stack -->
             <FrameLayout
-                android:layout_width="220dp"
-                android:layout_height="220dp"
+                android:layout_width="280dp"
+                android:layout_height="280dp"
                 android:layout_gravity="center_horizontal">
 
+                <!-- Glow bloom -->
+                <View
+                    android:layout_width="280dp"
+                    android:layout_height="280dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_sos_glow"
+                    android:alpha="0.5" />
+
+                <!-- Outer ring -->
+                <ImageView
+                    android:id="@+id/ivSosPulse3"
+                    android:layout_width="280dp"
+                    android:layout_height="280dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/sos_pulse_ring3"
+                    android:alpha="0.0" />
+
+                <!-- Middle ring -->
+                <ImageView
+                    android:id="@+id/ivSosPulse2"
+                    android:layout_width="240dp"
+                    android:layout_height="240dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/sos_pulse_ring2"
+                    android:alpha="0.0" />
+
+                <!-- Inner ring -->
                 <ImageView
                     android:id="@+id/ivSosPulse"
-                    android:layout_width="220dp"
-                    android:layout_height="220dp"
+                    android:layout_width="200dp"
+                    android:layout_height="200dp"
                     android:layout_gravity="center"
                     android:src="@drawable/sos_pulse_ring"
                     android:alpha="0.0" />
 
+                <!-- SOS Button -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSos"
-                    android:layout_width="180dp"
-                    android:layout_height="180dp"
+                    android:layout_width="160dp"
+                    android:layout_height="160dp"
                     android:layout_gravity="center"
                     android:text="SOS"
-                    android:textSize="34sp"
+                    android:textSize="36sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.08"
-                    android:backgroundTint="@color/red"
+                    android:letterSpacing="0.06"
+                    android:backgroundTint="@color/sos_red"
                     android:textColor="@color/white"
-                    android:elevation="8dp"
-                    app:cornerRadius="90dp" />
+                    android:elevation="16dp"
+                    app:cornerRadius="80dp" />
             </FrameLayout>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:text="HOLD 2 SECONDS TO ACTIVATE"
-                android:textSize="11sp"
+                android:textSize="10sp"
                 android:textColor="@color/text_hint"
-                android:letterSpacing="0.10"
+                android:letterSpacing="0.14"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- ── Quick Actions label ────────────────────────────────────── -->
+        <!-- ── Section label ────────────────────────────────────────────── -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"
-            android:layout_marginTop="32dp"
-            android:layout_marginBottom="4dp"
+            android:layout_marginTop="36dp"
+            android:layout_marginBottom="12dp"
             android:text="QUICK ACTIONS"
             android:textColor="@color/text_hint"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold"
-            android:letterSpacing="0.12" />
+            android:letterSpacing="0.16" />
 
-        <!-- ── Action cards grid ──────────────────────────────────────── -->
+        <!-- ── Action cards row 1 ────────────────────────────────────────── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="8dp">
+            android:paddingHorizontal="16dp">
 
             <!-- SOS Contacts -->
             <LinearLayout
                 android:id="@+id/btnEmergencyContacts"
                 android:layout_width="0dp"
-                android:layout_height="96dp"
+                android:layout_height="100dp"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
                 android:orientation="vertical"
@@ -181,16 +205,17 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="🆘"
-                    android:textSize="26sp" />
+                    android:textSize="28sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:text="SOS Contacts"
-                    android:textColor="@color/cyan"
-                    android:textSize="12sp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
                     android:textStyle="bold"
+                    android:letterSpacing="0.02"
                     android:gravity="center" />
             </LinearLayout>
 
@@ -198,10 +223,9 @@
             <LinearLayout
                 android:id="@+id/btnVoiceSettings"
                 android:layout_width="0dp"
-                android:layout_height="96dp"
+                android:layout_height="100dp"
                 android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginHorizontal="6dp"
                 android:orientation="vertical"
                 android:gravity="center"
                 android:background="@drawable/bg_action_card"
@@ -213,16 +237,17 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="🎙"
-                    android:textSize="26sp" />
+                    android:textSize="28sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:text="Voice Trigger"
-                    android:textColor="@color/cyan"
-                    android:textSize="12sp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
                     android:textStyle="bold"
+                    android:letterSpacing="0.02"
                     android:gravity="center" />
             </LinearLayout>
 
@@ -230,7 +255,7 @@
             <LinearLayout
                 android:id="@+id/btnConnections"
                 android:layout_width="0dp"
-                android:layout_height="96dp"
+                android:layout_height="100dp"
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
                 android:orientation="vertical"
@@ -244,32 +269,34 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="👥"
-                    android:textSize="26sp" />
+                    android:textSize="28sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:text="Safety Circle"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp"
+                    android:textSize="11sp"
                     android:textStyle="bold"
+                    android:letterSpacing="0.02"
                     android:gravity="center" />
             </LinearLayout>
         </LinearLayout>
 
+        <!-- ── Action cards row 2 ────────────────────────────────────────── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingTop="10dp">
+            android:layout_marginTop="10dp">
 
             <!-- Privacy -->
             <LinearLayout
                 android:id="@+id/btnPrivacy"
                 android:layout_width="0dp"
-                android:layout_height="96dp"
+                android:layout_height="100dp"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
                 android:orientation="vertical"
@@ -283,16 +310,17 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="🔒"
-                    android:textSize="26sp" />
+                    android:textSize="28sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:text="Privacy"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp"
+                    android:textSize="11sp"
                     android:textStyle="bold"
+                    android:letterSpacing="0.02"
                     android:gravity="center" />
             </LinearLayout>
 
@@ -300,10 +328,9 @@
             <LinearLayout
                 android:id="@+id/btnShareLocation"
                 android:layout_width="0dp"
-                android:layout_height="96dp"
+                android:layout_height="100dp"
                 android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginHorizontal="6dp"
                 android:orientation="vertical"
                 android:gravity="center"
                 android:background="@drawable/bg_action_card"
@@ -315,16 +342,17 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="📍"
-                    android:textSize="26sp" />
+                    android:textSize="28sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:text="Share Location"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp"
+                    android:textSize="11sp"
                     android:textStyle="bold"
+                    android:letterSpacing="0.02"
                     android:gravity="center" />
             </LinearLayout>
 
@@ -332,7 +360,7 @@
             <LinearLayout
                 android:id="@+id/btnCheckIn"
                 android:layout_width="0dp"
-                android:layout_height="96dp"
+                android:layout_height="100dp"
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
                 android:orientation="vertical"
@@ -346,16 +374,17 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="✅"
-                    android:textSize="26sp" />
+                    android:textSize="28sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:text="Check In"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp"
+                    android:textSize="11sp"
                     android:textStyle="bold"
+                    android:letterSpacing="0.02"
                     android:gravity="center" />
             </LinearLayout>
         </LinearLayout>

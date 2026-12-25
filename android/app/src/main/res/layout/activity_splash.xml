@@ -4,13 +4,26 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0D1B2A">
+    android:background="@color/bg_deep">
+
+    <!-- Radial glow bloom behind logo -->
+    <View
+        android:layout_width="320dp"
+        android:layout_height="320dp"
+        android:background="@drawable/bg_sos_glow"
+        android:alpha="0.35"
+        app:layout_constraintBottom_toTopOf="@id/tvSplashName"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.38"
+        app:layout_constraintVertical_chainStyle="packed" />
 
     <!-- Shield icon -->
     <ImageView
         android:id="@+id/ivSplashShield"
-        android:layout_width="140dp"
-        android:layout_height="140dp"
+        android:layout_width="100dp"
+        android:layout_height="100dp"
         android:src="@drawable/ic_launcher_foreground"
         android:scaleType="fitCenter"
         android:visibility="invisible"
@@ -18,21 +31,21 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_chainStyle="packed"
-        app:layout_constraintVertical_bias="0.42" />
+        app:layout_constraintVertical_bias="0.40"
+        app:layout_constraintVertical_chainStyle="packed" />
 
     <!-- App name -->
     <TextView
         android:id="@+id/tvSplashName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:text="IGot-U"
-        android:textColor="#00C9FF"
-        android:textSize="38sp"
+        android:layout_marginTop="18dp"
+        android:text="IGOT-U"
+        android:textColor="@color/text_primary"
+        android:textSize="42sp"
         android:textStyle="bold"
-        android:letterSpacing="0.12"
-        android:fontFamily="sans-serif-medium"
+        android:letterSpacing="0.18"
+        android:fontFamily="sans-serif-black"
         android:visibility="invisible"
         app:layout_constraintBottom_toTopOf="@id/tvSplashTagline"
         app:layout_constraintEnd_toEndOf="parent"
@@ -46,12 +59,34 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="Your safety, always on."
-        android:textColor="#7AAFC8"
+        android:textColor="@color/text_secondary"
         android:textSize="14sp"
-        android:letterSpacing="0.05"
+        android:letterSpacing="0.08"
         android:visibility="invisible"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvSplashName" />
+
+    <!-- Bottom loading line -->
+    <View
+        android:id="@+id/viewLoadingTrack"
+        android:layout_width="120dp"
+        android:layout_height="2dp"
+        android:layout_marginBottom="48dp"
+        android:background="#1AFFFFFF"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <View
+        android:id="@+id/viewLoadingBar"
+        android:layout_width="0dp"
+        android:layout_height="2dp"
+        android:layout_marginBottom="48dp"
+        android:background="@color/cyan"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="@id/viewLoadingTrack"
+        app:layout_constraintEnd_toStartOf="@id/viewLoadingTrack"
+        app:layout_constraintWidth_percent="0" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

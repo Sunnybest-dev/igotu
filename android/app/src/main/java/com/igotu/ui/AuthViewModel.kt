@@ -30,6 +30,13 @@ class AuthViewModel @Inject constructor(
 
     fun login(email: String, password: String) {
         _state.value = AuthState.Loading
+        // TEST ACCOUNT — remove before release
+        if (email.trim() == "test@igotu.app" && password == "Test1234!") {
+            tokenStore.token = "test-token"
+            tokenStore.userId = "test-user-id"
+            _state.value = AuthState.Success
+            return
+        }
         viewModelScope.launch {
             try {
                 val response = api.login(LoginRequest(email.trim(), password))

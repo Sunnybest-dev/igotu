@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Button, Field, Message, Screen } from '../components/ui';
 import { errorMessage } from '../lib/api';
@@ -28,6 +29,7 @@ export default function SignIn() {
         autoCorrect={false} autoComplete="email" textContentType="username" />
       <Field label="Password" secret value={password} onChangeText={setPassword} autoComplete="current-password" textContentType="password" />
       <Button title="Sign in" onPress={submit} busy={busy} disabled={!email.trim() || !password} />
+      <Button kind="secondary" title="New to IGOT-U? Create an account" onPress={() => router.replace('/sign-up')} />
     </Screen>
   );
 }

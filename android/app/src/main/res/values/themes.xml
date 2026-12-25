@@ -1,43 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
     <style name="Theme.IgotU" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/cyan</item>
         <item name="colorPrimaryVariant">@color/cyan_dark</item>
-        <item name="colorOnPrimary">@color/navy</item>
-        <item name="android:windowBackground">@color/navy</item>
-        <item name="android:statusBarColor">@color/navy</item>
-        <item name="android:navigationBarColor">@color/navy</item>
+        <item name="colorOnPrimary">@color/bg_deep</item>
+        <item name="colorSurface">@color/bg_card</item>
+        <item name="android:windowBackground">@color/bg_deep</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/bg_deep</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.IgotU.Splash" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:windowBackground">#0D1B2A</item>
+        <item name="android:windowBackground">@color/bg_deep</item>
         <item name="android:windowFullscreen">true</item>
-        <item name="android:statusBarColor">#0D1B2A</item>
-        <item name="android:navigationBarColor">#0D1B2A</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/bg_deep</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
+    <!-- Primary CTA button — glowing cyan pill -->
     <style name="Widget.IgotU.Button.Primary" parent="Widget.MaterialComponents.Button">
-        <item name="android:textColor">@color/navy</item>
+        <item name="android:textColor">@color/bg_deep</item>
         <item name="backgroundTint">@color/cyan</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.05</item>
-        <item name="cornerRadius">28dp</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:textSize">15sp</item>
+        <item name="cornerRadius">32dp</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">14dp</item>
+        <item name="elevation">0dp</item>
     </style>
 
+    <!-- Outline button -->
     <style name="Widget.IgotU.Button.Outline" parent="Widget.MaterialComponents.Button.OutlinedButton">
         <item name="android:textColor">@color/cyan</item>
-        <item name="strokeColor">@color/cyan</item>
-        <item name="android:letterSpacing">0.05</item>
-        <item name="cornerRadius">28dp</item>
+        <item name="strokeColor">@color/cyan_translucent</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="cornerRadius">32dp</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">14dp</item>
     </style>
 
+    <!-- Ghost button for secondary actions -->
+    <style name="Widget.IgotU.Button.Ghost" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="cornerRadius">32dp</item>
+    </style>
+
+    <!-- Glass text input -->
     <style name="Widget.IgotU.TextInput" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxStrokeColor">@color/cyan</item>
+        <item name="boxStrokeColor">@color/glass_border_bright</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxBackgroundColor">#0DFFFFFF</item>
         <item name="hintTextColor">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_hint</item>
-        <item name="boxCornerRadiusTopStart">12dp</item>
-        <item name="boxCornerRadiusTopEnd">12dp</item>
-        <item name="boxCornerRadiusBottomStart">12dp</item>
-        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
     </style>
+
 </resources>

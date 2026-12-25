@@ -1,21 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="red">#D32F2F</color>
-    <color name="green">#388E3C</color>
-    <color name="white">#FFFFFF</color>
-    <color name="grey">#757575</color>
-    <color name="background">#FAFAFA</color>
+    <!-- Core backgrounds -->
+    <color name="bg_deep">#080C14</color>
+    <color name="bg_surface">#0E1520</color>
+    <color name="bg_card">#121A27</color>
+    <color name="bg_card_elevated">#172030</color>
+    <color name="navy">#080C14</color>
+    <color name="navy_light">#0E1520</color>
 
-    <!-- Brand palette -->
-    <color name="navy">#0D1B2A</color>
-    <color name="navy_light">#1A2E42</color>
-    <color name="cyan">#00C9FF</color>
+    <!-- Brand cyan / electric blue -->
+    <color name="cyan">#00D4FF</color>
     <color name="cyan_dark">#0099CC</color>
-    <color name="cyan_translucent">#2600C9FF</color>
-    <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#7AAFC8</color>
-    <color name="text_hint">#4A6A80</color>
-    <color name="card_bg">#1A2E42</color>
-    <color name="divider">#1E3A50</color>
-    <color name="error">#FF5252</color>
+    <color name="cyan_dim">#1A00D4FF</color>
+    <color name="cyan_translucent">#3300D4FF</color>
+    <color name="cyan_glow">#5500D4FF</color>
+
+    <!-- SOS red -->
+    <color name="sos_red">#FF2D55</color>
+    <color name="sos_red_dark">#CC1A3A</color>
+    <color name="sos_red_glow">#66FF2D55</color>
+    <color name="sos_red_ring1">#44FF2D55</color>
+    <color name="sos_red_ring2">#22FF2D55</color>
+
+    <!-- Safe green -->
+    <color name="safe_green">#00E676</color>
+    <color name="safe_green_dim">#2200E676</color>
+
+    <!-- Text -->
+    <color name="text_primary">#F0F4FF</color>
+    <color name="text_secondary">#7B9BB8</color>
+    <color name="text_hint">#3D5A72</color>
+    <color name="white">#FFFFFF</color>
+
+    <!-- Glass / borders -->
+    <color name="glass_border">#1AFFFFFF</color>
+    <color name="glass_border_bright">#33FFFFFF</color>
+    <color name="divider">#0DFFFFFF</color>
+
+    <!-- Legacy aliases -->
+    <color name="red">#FF2D55</color>
+    <color name="green">#00E676</color>
+    <color name="grey">#3D5A72</color>
+    <color name="background">#080C14</color>
+    <color name="card_bg">#121A27</color>
+    <color name="error">#FF2D55</color>
 </resources>
